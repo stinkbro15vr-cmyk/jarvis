@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='31' fill='%23020e1a'/><circle cx='32' cy='32' r='25' fill='none' stroke='%233fd8ff' stroke-width='3' stroke-dasharray='20 6'/><circle cx='32' cy='32' r='17' fill='none' stroke='%233fd8ff' stroke-width='4'/><circle cx='32' cy='32' r='7' fill='%23dff9ff'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/fx.css">
+</head>
+<body class="state-idle">
+  <canvas id="bg"></canvas>
+  <div class="vignette"></div>
+
+  <header>
+    <div class="brand">
+      <div class="logo">J.A.R.V.I.S.</div>
+      <div class="pills">
+        <span class="pill"><i class="dot" id="dotVoice"></i>VOICE</span>
+        <span class="pill"><i class="dot" id="dotBrain"></i>BRAIN</span>
+        <span class="pill"><i class="dot" id="dotWake"></i>WAKE WORD</span>
+      </div>
+    </div>
+    <div class="ticker"><b>LIVE</b><span id="ticker">Connecting...</span></div>
+    <div class="timebox">
+      <div class="bigclock"><span id="clock">--:--</span><small id="secs">00</small></div>
+      <div id="date"></div>
+    </div>
+  </header>
+
+  <div class="winbtns">
+    <button type="button" data-win="minimize" title="Minimize">&minus;</button>
+    <button type="button" data-win="window" title="Normal window">&#9633;</button>
+    <button type="button" data-win="one" title="Full screen">&#9974;</button>
+    <button type="button" data-win="close" title="Close">&times;</button>
+  </div>
+
+  <div class="grid">
+    <aside class="col left">
+      <section class="panel" style="--i:0">
+        <h2>System core</h2>
+        <div class="gauges">
+          <div class="gauge" id="gCpu"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18"/></svg><b>0</b><span>CPU</span></div>
+          <div class="gauge" id="gRam"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18"/></svg><b>0</b><span>RAM</span></div>
+          <div class="gauge" id="gGpu"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18"/></svg><b>0</b><span>GPU</span></div>
+          <div class="gauge" id="gDisk"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18"/></svg><b>0</b><span>DISK</span></div>
+        </div>
+        <canvas id="spark" height="46"></canvas>
+        <div class="meta" id="sysMeta">&nbsp;</div>
+      </section>
+      <section class="panel" style="--i:1">
+        <h2>Atmosphere</h2>
+        <div class="weather"><div class="temp" id="wTemp">--&deg;</div><div><div id="wSky">No city yet</div><div class="meta" id="wMeta">Say "set my city to ..."</div></div></div>
+      </section>
+      <section class="panel grow" style="--i:2">
+        <h2>Global uplink</h2>
+        <canvas id="globe"></canvas>
+      </section>
+    </aside>
+
+    <main class="center">
+      <div class="stage" id="reactor" title="Click to talk">
+        <canvas id="orb"></canvas>
+        <div class="callout c1"><span>PROCESSOR</span><b id="rCpu">--</b></div>
+        <div class="callout c2"><span>MEMORY</span><b id="rRam">--</b></div>
+        <div class="callout c3"><span>UPTIME</span><b id="rUp">--</b></div>
+        <div class="callout c4"><span>OUTSIDE</span><b id="rOut">--</b></div>
+        <div class="orb-label"><div class="status" id="status">Standing by</div></div>
+      </div>
+      <div class="log" id="log"></div>
+    </main>
+
+    <aside class="col right">
+      <section class="panel" style="--i:0">
+        <h2>Chronometers</h2>
+        <ul id="timers"><li class="empty">Say "set a timer for 5 minutes"</li></ul>
+      </section>
+      <section class="panel grow" style="--i:1">
+        <h2>Mission list</h2>
+        <ul id="todos"><li class="empty">Say "add homework to my list"</li></ul>
+      </section>
+      <section class="panel grow feed-panel" style="--i:2">
+        <h2>Neural feed</h2>
+        <ul id="feed"><li class="empty">Everything we say shows up here</li></ul>
+      </section>
+      <section class="panel" style="--i:3">
+        <h2>Countdowns</h2>
+        <ul id="counts"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    <div class="chips">
+      <button data-say="brief me">Brief me</button>
+      <button data-say="open holo desktop">Holo desktop</button>
+      <button data-say="pull up talk">Talk panel</button>
+      <button data-say="check my email">Inbox</button>
+      <button data-say="pull up sounds">Sounds</button>
+      <button data-say="expand on all monitors" id="screenBtn">All screens</button>
+      <button data-say="system status">System status</button>
+      <button data-say="what's on my screen">Scan my screen</button>
+      <button data-say="homework mode">Homework</button>
+      <button data-say="workout mode">Workout</button>
+      <button data-say="chill mode">Chill</button>
+      <button data-say="gaming mode">Gaming</button>
+      <button id="clapBtn" data-say="clap wake off" aria-pressed="true">Clap wake: on</button>
+      <button data-say="go to sleep">Sleep</button>
+    </div>
+    <form id="typeForm">
+      <input id="typeBox" placeholder="Type a command, or hold SPACE and talk..." autocomplete="off">
+      <button type="submit">SEND</button>
+    </form>
+  </footer>
+
+  <div class="sleep" id="sleep" hidden>
+    <canvas id="sleepOrb"></canvas>
+    <div class="sleepname">J.A.R.V.I.S.</div>
+    <div class="sleepfoot">
+      <div class="sleepclock"><span id="sleepClock">--:--</span><small id="sleepAmpm"></small></div>
+      <div class="sleepdate" id="sleepDate"></div>
+      <div class="sleephint">SAY <b>WAKE UP</b>, <b>JARVIS</b> OR CLAP TWICE</div>
+      <div class="sleepsub" id="sleepSub">&nbsp;</div>
+    </div>
+  </div>
+
+  <div class="boot" id="boot" hidden>
+    <div class="boot-rings"><i></i><i></i><i></i></div>
+    <pre id="bootText"></pre>
+    <div class="bar"><i></i></div>
+  </div>
+
+  <div class="flash" id="flash"></div>
+  <div class="incoming" id="incoming" hidden>
+    <div class="call-avatar">J</div>
+    <h2>JARVIS IS CALLING</h2>
+    <div class="meta" id="callTitle"></div>
+    <div class="pop-row"><button type="button" id="answer">Answer</button><button type="button" class="decline" id="decline">Decline</button></div>
+  </div>
+  <div class="alert" id="alert" hidden><div><small>ALERT</small><p id="alertText"></p><span>Click to dismiss</span></div></div>
+  <div class="toast" id="toast"></div>
+  <audio id="voice"></audio>
+
+  <script src="/scene.js"></script>
+  <script src="/sounds.js"></script>
+  <script src="/ambience.js"></script>
+  <script src="/guard.js"></script>
+  <script src="/panels.js"></script>
+  <script src="/tracking.js"></script>
+  <script src="/holo.js"></script>
+  <script src="/tools.js"></script>
+  <script src="/browser.js"></script>
+  <script src="/earth.js"></script>
+  <script src="/ears.js"></script>
+  <script src="/app.js"></script>
+  <script src="/hud.js"></script>
+  <script src="/hear.js"></script>
+<script src="/companion.js"></script>
+<script src="/workshop.js"></script>
+</body>
+</html>

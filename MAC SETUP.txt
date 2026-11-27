@@ -1,0 +1,44 @@
+JARVIS ON YOUR MAC
+
+You need Google Chrome. Python is already inside this folder: nothing to install.
+
+1. Right-click "Start JARVIS.command", choose Open, then Open again.
+   (From a USB stick it copies itself into a JARVIS folder in your home folder first.
+   You can delete older JARVIS folders afterwards.)
+2. Wait. The first start takes a little longer. A JARVIS icon appears on your desktop: use that from now on.
+   He runs in the background, so you can close Terminal. Say "hide yourself" and "show yourself".
+   Keep his window open (hidden is fine), or he cannot hear you.
+3. Click Allow for the microphone (and the camera for Holo Desktop).
+
+Try (say "Jarvis" anywhere in the sentence):
+- "Remind me tomorrow at 4 to study"      - "My project is due Friday at 5" (he calls you)
+- "Done" / "Snooze" / "What did I forget"
+- "Send an email to Sam saying ..."       - "Text Mom saying I'm on my way"  (he reads it back; say "send it")
+- "Call Mom" - "FaceTime Dad" - "Tell Mom and Dad that ..." - "Reply saying ..." - "What did I send today"
+  (calls and texts use FaceTime and Messages on the Mac. Allow it when the Mac asks; your iPhone must be set up for them.
+   To text Android phones too: on the iPhone, Settings, Apps, Messages, Text Message Forwarding, turn on this Mac.)
+- "Wake up" - "What did I say today" - "Start taking notes" (tell people first) - "Stop taking notes"
+- "Make flashcards about planets" - "Times tables practice" - "Open my history essay" - "Speed test"
+- "Convert 20 dollars to euros" - "Where is the space station" - "Check for updates"
+- Screen: "What's on my screen" - "Read this page to me" - "Help me with this question" - "Summarize this page"
+  "Where is the search bar on my screen" - "Click the play button" - "Use my screen to find a cat video on YouTube"
+  (say stop to end it; "keep going" picks it back up). The Mac must allow Terminal under Privacy: Screen Recording
+  and Accessibility.
+- Live: "NFL scores" - "How are the Lions doing" - "Translate good morning to Spanish" - "Recipe for pancakes"
+  "News about Minecraft" - "Pokemon Pikachu" - "When is sunset" - "Moon phase" - "Fun fact" - "Who won the World Cup"
+- Its own app: if a button says "Install JARVIS as an app", press it for his own window and Dock icon.
+- "Add the dentist to my calendar Friday at 3"
+- "Play Blinding Lights"                   - drag any pop-up off the window to give it its own window
+- "Make a 3D model of a rocket" - "Make a keychain that says Sam" - "Print it"
+- "What's on my screen"  (allow Screen Recording for Terminal)
+- "Give me ideas" - "Summarize what I copied" - "Write a report about black holes"
+- "Wake up, daddy's home" - clap twice - while he talks, say "stop"
+- "Show dashboard" / "Clean mode" - "Companion mode" - "What can you do"
+- "Open holo desktop": thumbs up/down volume, rock sign play/pause, peace sign photo.
+- Workshop: "add a sphere on top", pinch to Turn / Move part / Size part, "print it", then say yes.
+
+If Terminal says the file can't be run: type  chmod +x  and a space, drag "Start JARVIS.command"
+into the window, press Return, then open it again.
+
+Keyboard control (optional): System Settings, Privacy and Security, Accessibility, allow Terminal.
+Your own copy keeps its keys in .env. Never share that file.

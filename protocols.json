@@ -1,0 +1,70 @@
+[
+  {
+    "say": "activate e-girl mode",
+    "voice": "98655a12fa944e26b274c535e5e03842",
+    "reply": "Hey. Let's bring your dreams to reality. What can I do for you?"
+  },
+  {
+    "say": "activate jarvis mode",
+    "voice": "default",
+    "persona": "",
+    "effect": "calm",
+    "reply": "JARVIS restored, {you}. Shall we pretend that never happened?"
+  },
+  {
+    "say": "activate party protocol",
+    "effect": "party",
+    "reply": "Right away, {you}. Initiating the party protocol.",
+    "open": ["https://open.spotify.com"]
+  },
+  {
+    "say": "gaming mode",
+    "effect": "boot",
+    "reply": "Gaming mode engaged, {you}. Bringing up Steam and Discord.",
+    "commands": ["open steam", "open discord"]
+  },
+  {
+    "say": "stream mode",
+    "effect": "boot",
+    "reply": "Setting up your stream, {you}.",
+    "commands": ["open obs studio", "open discord"]
+  },
+  {
+    "say": "study mode",
+    "reply": "Focus protocol started, {you}. Twenty five minutes on the clock.",
+    "commands": ["search youtube for lofi study music", "set a timer for 25 minutes"]
+  },
+  {
+    "say": "movie mode",
+    "reply": "Dim the lights, {you}. Opening the cinema.",
+    "commands": ["open netflix", "volume up"]
+  },
+  {
+    "say": "activate work mode",
+    "reply": "Of course, {you}. Pulling up your workspace.",
+    "open": ["https://mail.google.com", "https://calendar.google.com"]
+  },
+  {
+    "say": "homework mode",
+    "effect": "boot",
+    "reply": "Homework protocol, {you}. Thirty minutes on the clock. Ask me anything you're stuck on.",
+    "commands": ["set a timer for 30 minutes", "remind me to drink water in 20 minutes"]
+  },
+  {
+    "say": "workout mode",
+    "effect": "party",
+    "reply": "Let's move, {you}. Twenty minutes starts now.",
+    "commands": ["search youtube for workout music", "set a timer for 20 minutes"]
+  },
+  {
+    "say": "chill mode",
+    "effect": "calm",
+    "reply": "Taking it easy, {you}.",
+    "commands": ["search youtube for chill music", "volume down"]
+  },
+  {
+    "say": "good night",
+    "effect": "sleep",
+    "reply": "Good night, {you}. I'll keep watch."
+  }
+]
