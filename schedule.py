@@ -64,6 +64,25 @@ def today_list() -> list[tuple[str, str]]:
     return [(_clock(dt.datetime.fromisoformat(e["start"])), e["title"]) for e in on_day(dt.date.today())]
 
 
+def agenda(limit: int = 4) -> list[dict]:
+    """The next things on the calendar, for the main screen."""
+    now = dt.datetime.now()
+    out = []
+    for e in events():
+        start, end = dt.datetime.fromisoformat(e["start"]), dt.datetime.fromisoformat(e["end"])
+        if end <= now:
+            continue
+        day = start.date()
+        if start <= now:
+            when = f"now, until {_clock(end)}"
+        else:
+            when = f"{_day_words(day) if (day - now.date()).days < 7 else start.strftime('%b %d')} at {_clock(start)}"
+        out.append({"title": e["title"], "when": when})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def busy_now(now: dt.datetime | None = None) -> dict | None:
     """The event (or "busy until") covering right now, if any."""
     now = now or dt.datetime.now()

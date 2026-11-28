@@ -52,12 +52,55 @@ def show() -> bool:
 
 
 def summon() -> bool:
-    """You called his name: he comes out (and stays) to answer."""
-    if not show():
-        return False
-    if not pc_control.DRY_RUN:
-        _remember(True)
-    return True
+    """You called his name: he comes out to answer."""
+    return show()
+
+
+# ---- coming and going by himself
+AWAY_AFTER = 2.5      # seconds off the big screen before he appears, so a quick glance elsewhere doesn't count
+big_in_front = None   # jarvis.py (Windows): is the big screen the window in front right now?
+_seen = {"focus": False, "at": 0.0}  # what the screen itself reports (the only way to tell on a Mac)
+
+
+def seen(focused: bool) -> None:
+    _seen.update(focus=focused, at=time.time())
+
+
+def wanted() -> bool:
+    """Unless you've put him away: "hide the little guy" keeps him away until you ask for him again."""
+    return skills.load().get("buddy") is not False
+
+
+def on_big_screen() -> bool:
+    if big_in_front:
+        return bool(big_in_front())
+    return _seen["focus"] and time.time() - _seen["at"] < 12
+
+
+def tick(away_since: float | None, now: float) -> float | None:
+    """One look: bring him out if you've been away a moment, put him back if you're on the big screen."""
+    if on_big_screen():
+        if running():
+            hide()
+        return None
+    since = away_since or now
+    if not running() and now - since >= AWAY_AFTER and wanted():
+        show()
+    elif running() and not wanted():
+        hide()
+    return since
+
+
+def _watch() -> None:
+    away = None
+    time.sleep(12)  # let the big screen open first
+    while True:
+        try:
+            away = tick(away, time.time())
+        except Exception as err:  # noqa: BLE001 - watching must never stop JARVIS
+            pc_control._log(f"The little guy's watch hiccuped: {type(err).__name__}")
+            time.sleep(30)
+        time.sleep(1.2)
 
 
 def _start() -> bool:
@@ -94,8 +137,8 @@ def _remember(on: bool) -> None:
 
 
 def boot() -> None:
-    if skills.load().get("buddy"):
-        threading.Thread(target=show, daemon=True).start()
+    if not pc_control.DRY_RUN:
+        threading.Thread(target=_watch, daemon=True).start()
 
 
 def dismissed() -> None:

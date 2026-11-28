@@ -439,9 +439,19 @@ function wakeUp() {
 }
 let conversation = 0; // how many quiet turns are left before he stops listening
 // what the little floating JARVIS should be showing
+let toldBuddy = '';
 function tellBuddy(words) {
-  if (window.buddyOn) post('/api/action', { action: 'buddy_state', mood: state, words: words || '' }).catch(() => {});
+  const line = `${state}|${words || ''}`;
+  if (line === toldBuddy) return;
+  toldBuddy = line;
+  post('/api/action', { action: 'buddy_state', mood: state, words: words || '' }).catch(() => {});
 }
+function tellSeen() {
+  if (IS_APP && !VIEW) post('/api/action', { action: 'buddy_seen', on: document.hasFocus() && !document.hidden }).catch(() => {});
+}
+['focus', 'blur'].forEach((type) => addEventListener(type, () => setTimeout(tellSeen, 150)));
+document.addEventListener('visibilitychange', tellSeen);
+setInterval(tellSeen, 5000);
 const FOLLOW_MS = 5500; // how long he waits for you to carry on after he's finished talking
 let followWait = 0;
 let autoFollow = false; // he started listening by himself (not after a question), so background talk is filtered
@@ -915,6 +925,7 @@ async function update() {
     list('counts', d.countdowns.map((c) => [c.name, c.days === 0 ? 'TODAY' : c.days + (c.days === 1 ? ' day' : ' days')]), '');
     headlines = d.news;
     Panels.update(d);
+    window.Glance?.update(d);
     $('rCpu').textContent = s.cpu + '%';
     $('rRam').textContent = s.ram + '%';
     $('rUp').textContent = s.uptime ? Math.floor(s.uptime / 3600) + 'h ' + Math.floor(s.uptime / 60) % 60 + 'm' : 'ONLINE';

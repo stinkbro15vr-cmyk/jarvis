@@ -46,6 +46,31 @@ const Panels = (() => {
     win.style.left = Math.max(-win.offsetWidth / 2, Math.min(innerWidth - win.offsetWidth / 2, x)) + 'px';
     win.style.top = Math.max(0, Math.min(innerHeight - 40, y)) + 'px';
   }
+  function settle(win) {
+    if (!win.isConnected || document.body.classList.contains('popped')) return;
+    const w = win.offsetWidth, h = Math.min(win.offsetHeight, innerHeight * 0.82);
+    const others = [...open.values()].filter((o) => o !== win && o.isConnected)
+      // where each one is heading (it may still be gliding there)
+      .map((o) => ({ x: parseFloat(o.style.left) || 0, y: parseFloat(o.style.top) || 0, w: o.offsetWidth, h: o.offsetHeight }));
+    const top = Math.max(70, innerHeight * 0.11), gap = 18;
+    const xs = [(innerWidth - w) / 2, gap, innerWidth - w - gap, (innerWidth - w) / 2 - w - gap, (innerWidth + w) / 2 + gap];
+    for (const o of others) xs.push(o.x + o.w + gap, o.x - w - gap);
+    const ys = [top, ...others.map((o) => o.y + o.h + gap)];
+    let best = null;
+    for (const y of ys) {
+      for (const x of xs) {
+        if (x < 8 || x + w > innerWidth - 8) continue;
+        const fit = y + Math.min(h, 220) <= innerHeight - 10 ? 0 : (y + h - innerHeight) * w;
+        const hidden = others.reduce((sum, o) => sum + Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y, o.y)), 0);
+        const score = hidden * 10 + fit * 6 + Math.abs(x + w / 2 - innerWidth / 2) + (y - top) * 1.5;
+        if (!best || score < best.score) best = { x, y, score };
+      }
+    }
+    if (!best) return;
+    place(win, best.x, best.y);
+    // a tall one stops at the bottom of the screen and scrolls, instead of running off it
+    if (best.y + win.offsetHeight > innerHeight - 12) win.style.maxHeight = `${Math.max(240, innerHeight - best.y - 12)}px`;
+  }
   function close(kind) {
     const win = open.get(kind);
     if (!win) return;
@@ -75,6 +100,8 @@ const Panels = (() => {
     // always open fully on screen
     place(win, Math.max(10, Math.min(innerWidth - win.offsetWidth - 10, x)), innerHeight * 0.13 + Math.floor(n / 3) * 60);
     drag(win, bar);
+    // once its contents are in and its size is known, move it to the clearest spot
+    setTimeout(() => settle(win), 60);
     Sfx.play('wake');
     return { win, body };
   }

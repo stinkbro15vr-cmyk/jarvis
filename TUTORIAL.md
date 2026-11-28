@@ -48,12 +48,13 @@ Say: **"my first name is …"** followed by your name. He uses it when he answer
 
 | Do this | What happens |
 |---|---|
+| Switch to anything else (a game, the desktop) | He appears by himself after a few seconds, and steps back in when you return to the big screen |
 | Say "show the little guy" | A tiny JARVIS floats on your screen and the big window tucks away |
 | Say "Jarvis" while the big screen is away | He pops out to answer. The big screen stays put |
 | Click him | He listens |
 | Double-click him | The big screen comes back |
 | Right-click him | Puts him away |
-| Say "hide the little guy" | Puts him away |
+| Say "hide the little guy" | Puts him away until you ask for him again |
 
 ## 7. Let him use the computer
 

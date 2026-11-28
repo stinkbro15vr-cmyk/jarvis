@@ -73,7 +73,7 @@ import wake  # noqa: E402 - the wake phrase listener
 
 STATIC = {"/app.css": "text/css", "/app.js": "text/javascript", "/scene.js": "text/javascript",
           "/sounds.js": "text/javascript", "/ambience.js": "text/javascript", "/guard.js": "text/javascript", "/hologram.js": "text/javascript",
-          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/fx.css": "text/css"}
+          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
 BOOT = f"{time.time():.0f}"  # changes every time JARVIS starts, so the window knows to pick up new code
 VENDOR_TYPES = {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".task": "application/octet-stream"}
 VISION_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "particle-ai/particle-1:free",
@@ -1728,7 +1728,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/buddy":
                 self._json(200, buddy.state())
             elif path == "/api/state":
-                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "wake": bool(_listener and _listener.ready),
+                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "agenda": schedule.agenda(), "you": load_settings()["JARVIS_CALLS_YOU"], "wake": bool(_listener and _listener.ready),
                                  "clap": bool(skills.load()["clap"]), "native_wake": os.name == "nt",
                                  "screens": skills.load().get("screens", "one"),
                                  "protocols": [p["say"] for p in load_protocols()]})
@@ -1835,6 +1835,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not skills.events.clients:
                     show_screen(little=True)
                 skills.events.push({"type": "clap"}, keep=15)
+            elif name == "buddy_seen":
+                buddy.seen(bool(data.get("on")))
             elif name == "buddy_summon":
                 buddy.summon()
             elif name == "buddy_open":
@@ -1996,6 +1998,8 @@ def main() -> None:
         phone.boot()
         buddy.port = _port
         buddy.tuck_away = screens.minimize
+        if os.name == "nt":
+            buddy.big_in_front = looking_at_jarvis
         buddy.boot()
         skills.restore_timers()
         threading.Thread(target=ready_greetings, daemon=True).start()
