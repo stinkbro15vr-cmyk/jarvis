@@ -169,7 +169,8 @@ def step_aside() -> bool:
 
 
 def come_back() -> None:
-    if not pc_control.DRY_RUN:
+    import buddy  # noqa: PLC0415 - with the little guy out, the big screen stays put away
+    if not pc_control.DRY_RUN and not buddy.running():
         screens.raise_window()
 
 

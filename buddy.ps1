@@ -83,8 +83,8 @@ $web.Add_DownloadStringCompleted({
     $script:fails = 0
     $d = $e.Result | ConvertFrom-Json
     Set-Mood $d.mood
-    if ($null -eq $script:said) { $script:said = $d.said }  # whatever was said before he came out stays said
-    elseif ($d.said -ne $script:said) {
+    if ($null -eq $script:said) { $script:said = if ($d.fresh) { -1 } else { $d.said } }  # only something said just now is shown on arrival
+    if ($d.said -ne $script:said) {
         $script:said = $d.said
         $ui.Words.Text = $d.words; $script:until = [DateTime]::Now.AddSeconds([Math]::Min(14, 3 + $d.words.Length / 16))
     }

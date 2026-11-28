@@ -45,6 +45,7 @@ Say: **"my first name is …"** followed by your name. He uses it when he answer
 | Do this | What happens |
 |---|---|
 | Say "show the little guy" | A tiny JARVIS floats on your screen and the big window tucks away |
+| Say "Jarvis" while the big screen is away | He pops out to answer. The big screen stays put |
 | Click him | He listens |
 | Double-click him | The big screen comes back |
 | Right-click him | Puts him away |

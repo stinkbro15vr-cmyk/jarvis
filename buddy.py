@@ -22,6 +22,7 @@ port = 8765          # jarvis.py sets the real one
 tuck_away = None     # jarvis.py: put the big window away
 _process: subprocess.Popen | None = None
 _now = {"mood": "idle", "words": "", "said": 0}
+_starting = threading.Lock()
 
 
 def update(mood: str, words: str = "") -> None:
@@ -34,7 +35,8 @@ def update(mood: str, words: str = "") -> None:
 
 
 def state() -> dict:
-    return {**_now, "on": running()}
+    # "fresh": said just now, so a little guy who has only just come out still shows it
+    return {**_now, "on": running(), "fresh": time.time() * 1000 - _now["said"] < 9000}
 
 
 def running() -> bool:
@@ -42,12 +44,24 @@ def running() -> bool:
 
 
 def show() -> bool:
-    global _process
     if pc_control.DRY_RUN:
         pc_control._log("(would show the little guy)")
         return True
-    if running():
-        return True
+    with _starting:
+        return running() or _start()
+
+
+def summon() -> bool:
+    """You called his name: he comes out (and stays) to answer."""
+    if not show():
+        return False
+    if not pc_control.DRY_RUN:
+        _remember(True)
+    return True
+
+
+def _start() -> bool:
+    global _process
     try:
         if os.name == "nt":
             _process = subprocess.Popen(

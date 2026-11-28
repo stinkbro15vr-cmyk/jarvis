@@ -518,7 +518,8 @@ async function deliver(data, handsFree, wasAsleep = true, spoken = false) {
   feed(reply);
   tellBuddy(reply);
   Panels.show(data.panel);
-  if (window.buddyOn && data.panel) post('/api/show', {}).catch(() => {}); // something to look at: bring the big screen up
+  // with the little guy out, the big screen only comes up when you ask to see something
+  if (window.buddyOn && data.panel && /\b(show|open|pull up|bring up|bring back|display|see)\b/i.test(window.lastAsked || '')) post('/api/show', {}).catch(() => {});
   if (data.error) toast(reply);
   busy = false;
   if (data.effect === 'quiet') { setState('idle'); return; }
@@ -544,6 +545,9 @@ async function send(text, handsFree = false, spoken = false) {
   if (!text || busy) return;
   busy = true;
   lastSent = Date.now();
+  window.lastAsked = text;
+  // called by name while the big screen is tucked away: the little guy comes out to answer
+  if (handsFree === 'wake' && document.hidden && !window.buddyOn) { window.buddyOn = true; post('/api/action', { action: 'buddy_summon' }).catch(() => {}); }
   initAudio();
   stopSpeaking();
   const wasAsleep = !$('sleep').hidden;
@@ -734,6 +738,8 @@ $('answer').addEventListener('click', async () => {
   if (await speak(call.text)) startListening(true);
 });
 async function handle(event) {
+  if (event.buddy) window.buddyOn = true;
+  if (event.type === 'wake') window.lastAsked = event.heard;
   if (event.type === 'panel') {
     wakeUp();
     await applyEffect(event.effect);

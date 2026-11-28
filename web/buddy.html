@@ -47,8 +47,8 @@
     try {
       const d = await (await fetch('/api/buddy', { headers: { 'X-Jarvis': '1' } })).json();
       document.body.className = d.mood;
-      if (said === null) said = d.said; // whatever was said before he came out stays said
-      else if (d.said !== said) {
+      if (said === null) said = d.fresh ? -1 : d.said; // only something said just now is shown on arrival
+      if (d.said !== said) {
         if (d.words) { bubble.textContent = d.words; bubble.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => bubble.classList.remove('on'), Math.min(14000, 3000 + d.words.length * 60)); }
         said = d.said;
       }

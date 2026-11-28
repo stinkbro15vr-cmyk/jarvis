@@ -1527,11 +1527,20 @@ def app_url() -> str:
     return f"http://127.0.0.1:{_port}/?app=1"
 
 
-def show_screen(then: dict | None = None) -> None:
-    """Open or raise the JARVIS window, then hand it something to do."""
+def looking_at_jarvis() -> bool:
+    """Is the big JARVIS screen the window in front right now? (Only Windows can tell without asking permission.)"""
+    return os.name == "nt" and not pc_control.DRY_RUN and screens.is_jarvis(pc_control._front()[1])
+
+
+def show_screen(then: dict | None = None, little: bool = False) -> None:
+    """Open or raise the JARVIS window, then hand it something to do. little: you only called his name, so the little
+    guy comes out to answer and the big screen stays out of your way."""
     def run() -> None:
+        small = little and not looking_at_jarvis() and buddy.summon()
+        if then and small:
+            then["buddy"] = True
         if skills.events.app_connected():
-            if not desktop.raise_window() and sys.platform == "darwin":
+            if not small and not desktop.raise_window() and sys.platform == "darwin":
                 log("To show my window by voice or icon, allow Accessibility in System Settings")
                 skills.events.push({"type": "panel", "say": "To bring my window forward, allow Accessibility in System Settings."}, keep=30)
         else:
@@ -1542,6 +1551,9 @@ def show_screen(then: dict | None = None) -> None:
                 if skills.events.app_connected() or pc_control.DRY_RUN:
                     break
                 time.sleep(0.1)
+            if small:  # he had to open to be able to hear you: straight back out of the way
+                time.sleep(0.5)
+                screens.minimize()
         if then:
             skills.events.push(then)
     threading.Thread(target=run, daemon=True).start()
@@ -1552,13 +1564,13 @@ def on_wake(phrase: str) -> None:
     said = "wake up daddy's home" if re.search(r"dadd|wake", phrase) else "hey jarvis"
     if _clapper:
         _clapper.mute(12)  # nor must his own start-up sounds
-    show_screen({"type": "wake", "heard": said, **respond(cfg, said)})
+    show_screen({"type": "wake", "heard": said, **respond(cfg, said)}, little=True)
 
 
 def on_clap() -> None:
     """Two claps: the screen wakes him, or if he's already up, just starts listening."""
     log("Two claps")
-    show_screen({"type": "clap"})
+    show_screen({"type": "clap"}, little=True)
 
 
 def open_screen_quietly() -> None:
@@ -1566,7 +1578,7 @@ def open_screen_quietly() -> None:
     if _clapper:
         _clapper.mute(10)  # the alarm itself mustn't count as clapping
     if not skills.events.app_connected():
-        show_screen()
+        show_screen(little=buddy.running())
 
 
 skills.show_screen = open_screen_quietly
@@ -1796,8 +1808,10 @@ class Handler(BaseHTTPRequestHandler):
                 buddy.update(str(data.get("mood") or ""), str(data.get("words") or ""))
             elif name == "buddy_talk":
                 if not skills.events.clients:
-                    show_screen()
+                    show_screen(little=True)
                 skills.events.push({"type": "clap"}, keep=15)
+            elif name == "buddy_summon":
+                buddy.summon()
             elif name == "buddy_open":
                 show_screen()
             elif name == "buddy_hide":
