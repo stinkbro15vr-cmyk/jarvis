@@ -21,6 +21,8 @@ import skills
 TAU = math.tau
 FOLDER = Path.home() / "Documents" / "JARVIS 3D"
 design = None  # jarvis.py supplies the AI designer: (what) -> reply text
+packer = None  # hologram.py: how a hologram is sent to the screen
+picker = None  # and which one in its row was chosen
 Triangle = tuple
 
 
@@ -234,7 +236,9 @@ def panel(confirm: bool = False) -> dict:
     global _touched
     _touched = time.time()
     meshes = [_placed(p) for p in _model["parts"]]
-    step = max(1, sum(map(len, meshes)) // 2600)  # the hologram can be a little coarser than the print
+    if _model.get("holo") and packer:  # the hologram table takes the whole detailed model
+        return packer(_model, meshes, confirm)
+    step = max(1, -(-sum(map(len, meshes)) // 2600))  # the screen can be a little coarser than the print
     drawn, groups = [], []
     for mesh in meshes:
         some = mesh[::step]
@@ -252,10 +256,24 @@ def show(name: str, mesh: list, reply: str) -> dict:
     return {"reply": reply, "panel": panel()}
 
 
+def show_parts(name: str, parts: list, reply: str) -> dict:
+    """A model made of named parts, shown on the hologram table."""
+    global _model
+    _remember()
+    _model = {"name": name, "holo": True, "sel": 0,
+              "parts": [{"mesh": mesh, "label": label, "at": [0.0, 0.0, 0.0], "s": [1.0, 1.0, 1.0]} for label, mesh in parts]}
+    return {"reply": reply, "panel": panel()}
+
+
+def touch() -> None:
+    """The model is still being looked at."""
+    global _touched
+    _touched = time.time()
+
+
 def _remember() -> None:
     if _model:
-        _history.append({"name": _model["name"], "sel": _model["sel"],
-                         "parts": [{"mesh": p["mesh"], "at": list(p["at"]), "s": list(p["s"])} for p in _model["parts"]]})
+        _history.append({**_model, "parts": [{**p, "at": list(p["at"]), "s": list(p["s"])} for p in _model["parts"]]})
         del _history[:-30]
 
 
@@ -344,6 +362,12 @@ def act(data: dict) -> dict:
         except (TypeError, ValueError):
             return other
     op = data.get("op")
+    if op == "item" and picker:
+        picker(int(number("index", 0, 99)))
+        return {"ok": True}
+    if op == "select" and _model and _model.get("holo"):  # a part tapped on the hologram table: nothing to redraw
+        _model["sel"] = int(number("index", 0, len(_model["parts"]) - 1))
+        return {"ok": True}
     if op == "move":
         done = move(number("dx", -60, 60), number("dy", -60, 60), number("dz", -60, 60))
     elif op == "size":
@@ -381,37 +405,49 @@ def save() -> Path:
     return path
 
 
-def slicer() -> tuple[str, str] | None:
-    """The 3D printer app on this computer: (name, program)."""
-    if pc_control.MAC:
-        for app in ("Flash Studio", "Flash Studio Desktop", "Orca-Flashforge", "Flashforge/Orca-Flashforge", "BambuStudio", "OrcaSlicer", "UltiMaker Cura", "PrusaSlicer", "Original Prusa Drivers/PrusaSlicer",
-                    "Creality Print", "AnycubicSlicer", "FlashPrint 5"):
+def machines() -> list[dict]:
+    """The 3D printer apps on this computer, then just saving the file: [{"name", "app"}]."""
+    found: list[dict] = []
+    if pc_control.DRY_RUN:
+        found = [{"name": "Flash Studio", "app": "test"}]
+    elif pc_control.MAC:
+        for app in ("Flash Studio", "Flash Studio Desktop", "Orca-Flashforge", "Flashforge/Orca-Flashforge", "PreForm", "BambuStudio", "OrcaSlicer",
+                    "UltiMaker Cura", "PrusaSlicer", "Original Prusa Drivers/PrusaSlicer", "Creality Print", "AnycubicSlicer", "FlashPrint 5"):
             for root in (Path("/Applications"), Path.home() / "Applications"):
                 if (root / f"{app}.app").exists():
-                    return app.split("/")[-1], str(root / f"{app}.app")
-        return None
-    for root in filter(None, (os.environ.get(n) for n in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"))):
-        for name, pattern in (("Flash Studio", "Flashforge/Flash Studio Desktop/flash studio.exe"),
-                              ("Orca-Flashforge", "Flashforge/Orca-Flashforge/orca-flashforge.exe"),
-                              ("FlashPrint", "FlashForge/FlashPrint*/FlashPrint.exe"), ("Bambu Studio", "Bambu Studio/bambu-studio.exe"), ("OrcaSlicer", "OrcaSlicer/orca-slicer.exe"),
-                              ("Cura", "UltiMaker Cura*/UltiMaker-Cura.exe"), ("PrusaSlicer", "Prusa3D/PrusaSlicer/prusa-slicer.exe"),
-                              ("Creality Print", "Creality/Creality Print*/CrealityPrint.exe"), ("Anycubic Slicer", "AnycubicSlicer*/AnycubicSlicer.exe")):
-            found = next(iter(sorted(Path(root).glob(pattern))), None)
-            if found:
-                return name, str(found)
-    return None
+                    found.append({"name": app.split("/")[-1], "app": str(root / f"{app}.app")})
+    else:
+        for root in filter(None, (os.environ.get(n) for n in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"))):
+            for name, pattern in (("Flash Studio", "Flashforge/Flash Studio Desktop/flash studio.exe"),
+                                  ("Orca-Flashforge", "Flashforge/Orca-Flashforge/orca-flashforge.exe"),
+                                  ("FlashPrint", "FlashForge/FlashPrint*/FlashPrint.exe"), ("PreForm", "Formlabs/PreForm/PreForm.exe"),
+                                  ("Bambu Studio", "Bambu Studio/bambu-studio.exe"), ("OrcaSlicer", "OrcaSlicer/orca-slicer.exe"),
+                                  ("Cura", "UltiMaker Cura*/UltiMaker-Cura.exe"), ("PrusaSlicer", "Prusa3D/PrusaSlicer/prusa-slicer.exe"),
+                                  ("Creality Print", "Creality/Creality Print*/CrealityPrint.exe"), ("Anycubic Slicer", "AnycubicSlicer*/AnycubicSlicer.exe")):
+                hit = next(iter(sorted(Path(root).glob(pattern))), None)
+                if hit and all(m["name"] != name for m in found):
+                    found.append({"name": name, "app": str(hit)})
+    return [*found[:4], {"name": "Save file", "app": ""}]
 
 
-def send_to_printer() -> dict:
+def slicer() -> tuple[str, str] | None:
+    """The first 3D printer app on this computer: (name, program)."""
+    return next(((m["name"], m["app"]) for m in machines() if m["app"]), None)
+
+
+def send_to_printer(choice: str = "") -> dict:
+    """Open the model in a printer app (or just save it). JARVIS never starts the printer himself."""
     if pc_control.DRY_RUN:
-        pc_control._log(f"(would print) {_model['name']}")
+        pc_control._log(f"(would print) {_model['name']} {choice}")
         return {"reply": "Sent to the printer app, {you}.", "effect": "printed"}
     path = save()
-    app = slicer()
-    if app:
+    app = next(((m["name"], m["app"]) for m in machines() if m["name"] == choice), None) if choice else slicer()
+    if app and app[1]:
         subprocess.Popen(["open", "-a", app[1], str(path)] if pc_control.MAC else [app[1], str(path)])
         return {"reply": f"I've opened it in {app[0]}, {{you}}. Check the settings there and press print.", "effect": "printed"}
     subprocess.Popen(["open", "-R", str(path)] if pc_control.MAC else ["explorer.exe", "/select,", str(path)])
+    if choice:
+        return {"reply": f"Saved it as {path.name} and I'm showing you the file, {{you}}.", "effect": "printed"}
     return {"reply": "I saved the file and I'm showing it to you, {you}. I can't find a printer app here: install your "
                      "printer's one, such as Bambu Studio or Cura, then open that file.", "effect": "printed"}
 

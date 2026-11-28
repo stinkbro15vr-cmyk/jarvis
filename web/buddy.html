@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JARVIS buddy</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: -apple-system, "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+  body { --c: #5fdcff; }
+  body.listening { --c: #46f0a8; } body.thinking { --c: #ffbd5c; } body.speaking { --c: #8fe8ff; }
+  #bubble { position: absolute; left: 6px; right: 6px; bottom: 132px; padding: 8px 12px; border-radius: 14px; background: rgba(6, 23, 38, .95); border: 1px solid var(--c);
+    color: #f0f9ff; font-size: 12.5px; text-align: center; max-height: 90px; overflow: hidden; opacity: 0; transition: opacity .3s; }
+  #bubble.on { opacity: 1; }
+  #guy { position: absolute; left: 60px; bottom: 0; width: 130px; height: 130px; cursor: pointer; animation: bob 3.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-7px); } }
+  .ring { transform-origin: 65px 65px; animation: turn 12s linear infinite; }
+  .listening .ring { animation-duration: 4s; } .thinking .ring { animation-duration: 1.3s; } .speaking .ring { animation-duration: 2.6s; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  .eye { fill: #bff2ff; transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
+  @keyframes blink { 0%, 95% { transform: scaleY(1); } 97% { transform: scaleY(.12); } }
+  .thinking .face { animation: look 1.6s ease-in-out infinite; }
+  @keyframes look { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .mouth { fill: #bff2ff; transform-box: fill-box; transform-origin: center; }
+  .speaking .mouth { animation: talk .28s ease-in-out infinite alternate; }
+  @keyframes talk { to { transform: scaleY(4.2); } }
+</style>
+</head>
+<body>
+  <div id="bubble"></div>
+  <svg id="guy" viewBox="0 0 130 130">
+    <defs>
+      <radialGradient id="halo"><stop offset=".35" style="stop-color:var(--c)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--c)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="head" cx=".4" cy=".32" r=".75"><stop offset="0" stop-color="#1d5c86"/><stop offset=".55" stop-color="#08233a"/><stop offset="1" stop-color="#020b16"/></radialGradient>
+    </defs>
+    <circle cx="65" cy="65" r="60" fill="url(#halo)"/>
+    <circle class="ring" cx="65" cy="65" r="48" fill="none" style="stroke:var(--c)" stroke-width="2.5" stroke-dasharray="65 30 20 30"/>
+    <circle cx="65" cy="65" r="37" fill="url(#head)" style="stroke:var(--c)" stroke-width="1.5"/>
+    <g class="face"><rect class="eye" x="47" y="52" width="10" height="18" rx="5"/><rect class="eye" x="73" y="52" width="10" height="18" rx="5"/><rect class="mouth" x="55" y="80" width="20" height="3" rx="1.5"/></g>
+  </svg>
+<script>
+  'use strict';
+  const guy = document.getElementById('guy'), bubble = document.getElementById('bubble');
+  const send = (action) => fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) }).catch(() => {});
+  let timer = null, hide = null, said = null;
+  guy.addEventListener('click', (e) => { if (e.detail > 1) { clearTimeout(timer); send('buddy_open'); } else timer = setTimeout(() => send('buddy_talk'), 300); });
+  addEventListener('contextmenu', (e) => { e.preventDefault(); send('buddy_hide'); });
+  async function look() {
+    try {
+      const d = await (await fetch('/api/buddy', { headers: { 'X-Jarvis': '1' } })).json();
+      document.body.className = d.mood;
+      if (said === null) said = d.said; // whatever was said before he came out stays said
+      else if (d.said !== said) {
+        if (d.words) { bubble.textContent = d.words; bubble.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => bubble.classList.remove('on'), Math.min(14000, 3000 + d.words.length * 60)); }
+        said = d.said;
+      }
+    } catch { /* JARVIS is restarting */ }
+    setTimeout(look, 350);
+  }
+  look();
+</script>
+</body>
+</html>

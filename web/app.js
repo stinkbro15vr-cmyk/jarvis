@@ -25,6 +25,8 @@ const LABELS = { idle: 'Standing by', listening: 'Listening', thinking: 'Process
 let calls = 'sir';
 let busy = false;
 let state = 'idle';
+addEventListener('pointerdown', () => { window.lastTouch = performance.now(); }, true);
+addEventListener('keydown', () => { window.lastTouch = performance.now(); }, true);
 let speakingText = ''; // what he's saying now, so he doesn't answer himself
 let lastSent = 0;
 let chatTurns = 0; // replies in a row that didn't need his name
@@ -42,6 +44,7 @@ function setState(next) {
   document.body.classList.add('state-' + next);
   $('status').textContent = LABELS[next];
   Panels.duck(next === 'speaking' || next === 'listening');
+  tellBuddy();
   Scene.setState(next);
 }
 
@@ -435,6 +438,12 @@ function wakeUp() {
   lastActive = Date.now();
 }
 let conversation = 0; // how many quiet turns are left before he stops listening
+// what the little floating JARVIS should be showing
+function tellBuddy(words) {
+  if (window.buddyOn) post('/api/action', { action: 'buddy_state', mood: state, words: words || '' }).catch(() => {});
+}
+const FOLLOW_MS = 5500; // how long he waits for you to carry on after he's finished talking
+let followWait = 0;
 let autoFollow = false; // he started listening by himself (not after a question), so background talk is filtered
 async function applyEffect(effect) {
   if (effect?.startsWith('music_')) Panels.music(effect.slice(6));
@@ -442,7 +451,8 @@ async function applyEffect(effect) {
   if (effect === 'dashboard' || effect === 'clean') { wakeUp(); setLayout(effect === 'clean'); }
   if (effect === 'mini' || effect === 'maxi') { wakeUp(); Companion.show(effect === 'mini'); }
   if (effect === 'photo') { wakeUp(); const ready = Holo.on; if (!ready) Holo.start(); setTimeout(() => window.holoTool('photo'), ready ? 200 : 3500); }
-  if (effect?.startsWith('hands_')) Holo.resize({ hands_up: 1, hands_down: -1, hands_reset: 0 }[effect]);
+  if (effect === 'hands_centre') setTimeout(() => Holo.centre(), 1800); // a moment to hold them where they're comfy
+  else if (effect?.startsWith('hands_')) Holo.resize({ hands_up: 1, hands_down: -1, hands_reset: 0 }[effect]);
   if (effect === 'reload') setTimeout(() => location.reload(), 2600);
   if (effect === 'listen_on' || effect === 'listen_off') Hear.set(effect === 'listen_on');
   if (effect === 'lite_on' || effect === 'lite_off') setLite(effect === 'lite_on');
@@ -472,6 +482,7 @@ async function applyEffect(effect) {
   if (effect === 'lock_on') { wakeUp(); Panels.closeAll(); document.body.classList.add('lockin'); Ambience.play('brown'); Sfx.play('scan'); flash(); }
   if (effect === 'lock_off') { document.body.classList.remove('lockin'); Ambience.stop(); Sfx.play('calm'); flash(); }
   if (effect === 'guard_on') { wakeUp(); Guard.start(); }
+  if (effect?.startsWith('gram_')) { window.holoView?.(effect.slice(5)); Sfx.play('scan'); }
   if (effect?.startsWith('ambient_')) { if (effect === 'ambient_stop') Ambience.stop(); else Ambience.play(effect.slice(8)); }
 }
 
@@ -500,11 +511,14 @@ async function deliver(data, handsFree, wasAsleep = true, spoken = false) {
   if (data.effect === 'boot' && !wasAsleep && !data.protocol && !/home|back/i.test(reply)) data.effect = 'wake';
   await applyEffect(data.effect);
   if (data.workout) workoutHud(data.workout);
+  if (data.morning) Morning.show(data.morning);
   if (data.error) Sfx.play('error');
   const el = $('log').querySelector('.jarvis .txt') || addLine('jarvis', 'JARVIS', '');
   typeOut(el, reply);
   feed(reply);
+  tellBuddy(reply);
   Panels.show(data.panel);
+  if (window.buddyOn && data.panel) post('/api/show', {}).catch(() => {}); // something to look at: bring the big screen up
   if (data.error) toast(reply);
   busy = false;
   if (data.effect === 'quiet') { setState('idle'); return; }
@@ -513,10 +527,16 @@ async function deliver(data, handsFree, wasAsleep = true, spoken = false) {
   if (data.effect === 'sleep') { Sfx.play('sleep'); goToSleep(); } else if (data.effect === 'off') goToSleep('JARVIS is switched off');
   // if he asked you something, he waits for your answer without needing his name again
   else if (!data.error) {
-    // he listens on by himself only after a hello, when he asked you something, or in "let's talk"; otherwise he
-    // waits for his name, so a video, a game or the TV in the background isn't answered
+    // when you've been talking to him, he stays listening for a few seconds so you can just carry on without his
+    // name. Not while a song is playing or a game is full screen (it isn't you he'd hear), and what he does hear
+    // then is checked so the TV isn't answered. A typed message doesn't open the microphone.
     const asked = data.effect === 'ask' || reply.trim().endsWith('?');
-    if (handsFree === 'wake' || asked || conversation) { autoFollow = !asked && !conversation; startListening(true); }
+    const noisy = data.panel?.type === 'music' || window.songPlaying || window.gaming;
+    if (asked || conversation || handsFree === 'wake' || (spoken && !noisy)) {
+      autoFollow = !asked && !conversation;
+      followWait = asked || conversation || handsFree === 'wake' ? 0 : FOLLOW_MS;
+      startListening(true);
+    }
   }
 }
 async function send(text, handsFree = false, spoken = false) {
@@ -570,6 +590,8 @@ async function startBackup(followUp, auto = followUp) {
   Sfx.play('listen');
   showExchange('...', '');
   const over = () => { listening = false; setState('idle'); };
+  const wait = followWait || undefined;
+  followWait = 0;
   const ok = await Ears.start(auto, {
     level: (v) => { micLevel = v; },
     thinking: () => setState('thinking'),
@@ -582,7 +604,7 @@ async function startBackup(followUp, auto = followUp) {
       }
     },
     problem: (text) => { over(); toast(text); },
-  });
+  }, wait);
   if (!ok) over();
 }
 // auto: he stops by himself when you go quiet. Without it (Space held down) he listens until you let go.
@@ -603,7 +625,11 @@ function startListening(followUp = false, auto = true, again = false) {
   session.continuous = !auto; // one sentence, unless you're holding SPACE to say more
   const began = Date.now();
   let trouble = '';
+  // carrying on a conversation: if you haven't started to speak by then, he stops listening
+  const patience = followWait && setTimeout(() => { if (!heard && !interim) { try { session.stop(); } catch { /* already over */ } } }, followWait);
+  followWait = 0;
   session.onresult = (e) => {
+    clearTimeout(patience);
     interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const result = e.results[i];
@@ -632,6 +658,7 @@ function startListening(followUp = false, auto = true, again = false) {
     }
   };
   session.onend = () => {
+    clearTimeout(patience);
     if (rec !== session) return; // cancelled
     listening = false;
     rec = null;
@@ -712,7 +739,7 @@ async function handle(event) {
     await applyEffect(event.effect);
     Panels.show(event.panel);
     if (event.workout) workoutHud(event.workout);
-    if (event.say) { showExchange('', event.say); speak(event.say); }
+    if (event.say) { showExchange('', event.say); tellBuddy(event.say); speak(event.say); }
   } else if (event.type === 'call') {
     incoming(event);
   } else if (event.type === 'clap') {
@@ -733,6 +760,14 @@ async function handle(event) {
     wakeUp();
     showExchange(event.heard, '');
     try { await deliver(event, 'wake', wasAsleep); } finally { busy = false; } // never left stuck
+  } else if (event.type === 'morning') {
+    abortListening();
+    wakeUp();
+    initAudio();
+    Morning.show(event.card);
+    await sleep(3800); // the chime first, then he talks
+    showExchange('', event.text);
+    if (await speak(event.text)) startListening(true);
   } else if (event.type === 'alert') {
     abortListening();
     wakeUp();
@@ -843,6 +878,12 @@ let headline = 0;
 async function update() {
   try {
     const d = await get('/api/state');
+    // JARVIS restarted (usually with an update): pick up the new screen too, once nothing is going on
+    if (d.boot && window.bootSeen && d.boot !== window.bootSeen) window.freshCode = true;
+    window.bootSeen = window.bootSeen || d.boot;
+    window.buddyOn = !!d.buddy;
+    if (window.freshCode && state === 'idle' && !busy && !window.songPlaying && !document.querySelector('.pop, .wake-screen, .holo-open')
+        && !document.body.classList.contains('holo-open') && performance.now() - (window.lastTouch || 0) > 20000) location.reload();
     const s = d.system;
     gauge('gCpu', s.cpu); gauge('gRam', s.ram); gauge('gGpu', s.gpu); gauge('gDisk', s.disk);
     sparkline(s.cpu);

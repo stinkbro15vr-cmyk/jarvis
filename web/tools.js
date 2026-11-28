@@ -132,10 +132,11 @@
     ['Calls', ['call Mom', 'FaceTime Dad', 'text Mom and Dad saying I am on my way', 'reply saying thank you', 'what did I send', 'redial']],
     ['Messages', ['what are my reminders', 'what did I forget', 'send an email', 'show my contacts']],
     ['Music', ['play Blinding Lights', 'next song', 'another song by them', "what's this song", 'stop the music in 30 minutes', 'use spotify for music', 'play rain sounds', 'white noise', 'stop the sounds']],
+    ['Holograms', ['pull up everything about Spider-Man', 'pull up everything about sharks', 'next', 'hologram of a dragon', 'hologram of a race car', 'hologram of the word Jarvis', 'show me a hologram of a spider', 'hologram of a human', 'hologram of an arc reactor', 'hologram of a rocket', 'take it apart', 'put it back together', 'zoom in', 'stop spinning', 'print it', 'close the hologram']],
     ['New', ['summarize this video', 'quiz me on that video', 'lock me in', 'stop lock in', 'are we dialed', 'guard mode', 'stand down guard', 'pizza near me', 'bitcoin price', 'sass mode', 'be nice again', 'security check', 'save my layout', 'restore my layout']],
     ['Show off', ['what am I holding', 'rate my outfit', 'scan me', 'how many fingers am I holding up', 'combat mode', 'normal mode', 'self destruct', 'change your color to purple', 'back to blue', 'do a barrel roll', 'start a workout', 'stop the workout', 'roast me', 'hype me up', 'what planes are above me', 'how many people are in space', 'change my wallpaper']],
     ['Streaming', ['clip that', 'start recording', 'stop recording', 'play my latest clip', 'design me a neon overlay', 'how long have i been live']],
-    ['Holo Desk', ['open holo desktop', 'take a photo', 'bigger hands', 'smaller hands']],
+    ['Holo Desk', ['open holo desktop', 'take a photo', 'bigger hands', 'smaller hands', 'center my hands']],
     ['Me', ['companion mode', 'exit companion mode', "let's talk", 'what do you remember']],
   ];
   Panels.add('abilities', 'What I can do', 660, (body) => {

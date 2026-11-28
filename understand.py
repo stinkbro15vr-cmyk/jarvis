@@ -62,6 +62,8 @@ guard mode
 are we dialed
 <place> near me
 bitcoin price
+hologram of <thing>
+everything about <topic>
 security check
 save my layout
 restore my layout
@@ -81,7 +83,7 @@ ALLOWED = [re.compile(p) for p in (
     r"start a (?:\d{1,2} minute )?workout", r"combat mode", r"change your color to [a-z]{3,10}", r"what planes are above me",
     r"how many people are in space", r"change my wallpaper",
     r"lock in(?: for \d{1,3} minutes)?", r"guard mode", r"are we dialed", r"[a-z' -]{3,30} near me", r"(?:bitcoin|ethereum|dogecoin) price",
-    r"security check", r"save my layout", r"restore my layout", r"sass mode")]
+    r"security check", r"hologram of [a-z0-9' -]{3,40}", r"everything about [a-z0-9' -]{3,40}", r"save my layout", r"restore my layout", r"sass mode")]
 
 
 def worth_asking(text: str) -> bool:

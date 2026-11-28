@@ -82,55 +82,7 @@ const Panels = (() => {
   const kinds = {
     music(d) {
       lastSong = d.search || d.query;
-      const { win, body } = frame('music', 'Now playing', 440);
-      if (d.video && /^[\w-]{11}$/.test(d.video)) { // the whole song
-        const screen = el('iframe', 'player');
-        screen.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-        screen.referrerPolicy = 'strict-origin-when-cross-origin';
-        const wait = d.at ? 0 : 2600; // let JARVIS say the name first
-        const start = Math.max(0, Number(d.at) || 0);
-        const load = setTimeout(() => {
-          screen.src = `https://www.youtube-nocookie.com/embed/${d.video}?autoplay=1&enablejsapi=1&rel=0&playsinline=1&start=${start}`;
-          win.started = performance.now() - start * 1000;
-        }, wait);
-        const tell = (func, args = []) => screen.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
-        let playing = true;
-        const toggle = button('Pause', () => win.control(playing ? 'pause' : 'play'));
-        win.control = (what) => {
-          if (what === 'stop') { close('music'); return; }
-          playing = what === 'play';
-          tell(playing ? 'playVideo' : 'pauseVideo');
-          toggle.textContent = playing ? 'Pause' : 'Play';
-        };
-        win.volume = (v) => tell('setVolume', [v]);
-        win.cleanup = () => { clearTimeout(load); window.songPlaying = false; };
-        window.songPlaying = true;
-        const row = el('div', 'pop-row');
-        row.append(toggle, button('Open on YouTube', () => { win.control('pause'); window.open(`https://www.youtube.com/watch?v=${d.video}`, '_blank', 'noopener'); }),
-          button('Spotify', () => { win.control('pause'); action({ action: 'spotify', query: d.search || d.query }); }));
-        body.append(screen, el('h3', '', d.title), el('p', 'meta', [d.artist, d.album].filter(Boolean).join(' · ')), row);
-        return;
-      }
-      const disc = el('div', 'disc');
-      if (d.art) { const img = el('img'); img.src = d.art; img.alt = ''; disc.append(img); }
-      const bars = el('div', 'eq');
-      for (let i = 0; i < 28; i++) { const b = el('i'); b.style.animationDelay = `${-Math.random()}s`; bars.append(b); }
-      body.append(disc, el('h3', '', d.title), el('p', 'meta', [d.artist, d.album].filter(Boolean).join(' · ')), bars);
-      const row = el('div', 'pop-row');
-      if (d.preview) {
-        const audio = new Audio(d.preview);
-        const play = button('Pause', () => (audio.paused ? audio.play() : audio.pause()));
-        audio.onplay = () => { win.classList.add('playing'); play.textContent = 'Pause'; };
-        audio.onpause = () => { win.classList.remove('playing'); play.textContent = 'Play preview'; };
-        win.cleanup = () => audio.pause();
-        win.audio = audio;
-        audio.volume = 0.8;
-        // give JARVIS a moment to say the name first
-        setTimeout(() => { if (open.get('music') === win) audio.play().catch(() => audio.onpause()); }, 3200);
-        row.append(play);
-      }
-      row.append(button('Open in Spotify', () => { if (win.audio) win.audio.pause(); action({ action: 'spotify', query: d.search || d.query }); }));
-      body.append(row);
+      NowPlaying.show(d, { frame, close, action, button, isOpen: (w) => open.get('music') === w });
     },
     spotify_last() { if (lastSong) action({ action: 'spotify', query: lastSong }); },
     mail(d) {

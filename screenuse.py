@@ -775,7 +775,7 @@ def handle(text: str) -> dict | None:
         return start(found.group("what"), bool(found.group("twice")))
     if found:
         return begin(re.sub(r" on (?:my|the|this) screen$", "", said))  # several steps: a task
-    task = (re.fullmatch(r"(?:use|control|take over|drive|operate) (?:my|the) (?:screen|computer|mouse|pc|mac|laptop)(?: for me)?"
+    task = (re.fullmatch(r"(?:use|control|take over|take (?:full )?control of|drive|operate) (?:my|the) (?:screen|computer|mouse|pc|mac|laptop)(?: for me)?"
                          r"(?:,? (?:and|to|so you can))? (?P<task>.{4,240})", said)
             or re.fullmatch(rf"(?:on|using) (?:my|the) (?:screen|computer)[, ]+(?P<task>(?:{VERBS})\b.{{2,240}})", said)
             or re.fullmatch(rf"(?P<task>(?:{VERBS})\b.{{2,240}}?) (?:on|using|with) (?:my|the|this) (?:screen|computer|mouse)(?: for me)?", said)

@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 KEEP = ("/.env", "/data.json", "/history.json", "/protocols.json", "/backup/", "/dist/", "/jarvis.log", "/app-profile/", "/screenshots/", "/websites/", "/web/sounds/",
         "/web/vendor/", "/.git/")
-PROGRAM = (".py", ".js", ".css", ".html", ".json", ".md", ".bat", ".sh", ".command", ".example", "VERSION", "LICENSE")
+PROGRAM = (".py", ".js", ".css", ".html", ".json", ".md", ".bat", ".sh", ".command", ".ps1", ".example", "VERSION", "LICENSE")
 
 
 def _version(text: str) -> tuple[int, ...]:

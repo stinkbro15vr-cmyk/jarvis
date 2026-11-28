@@ -42,9 +42,16 @@ import understand  # noqa: E402 - looser wording
 import memory  # noqa: E402 - what he remembers
 import more  # noqa: E402 - files, money, space station, speed test
 import agent  # noqa: E402 - problem solving
+import builder  # noqa: E402 - make me a game, a website or an app
+import texts  # noqa: E402 - reads your new texts
+import schedule  # noqa: E402 - the calendar, and answering texts while you're busy
+import phone  # noqa: E402 - JARVIS on your phone
+import running  # noqa: E402 - what's open on this computer
+import buddy  # noqa: E402 - the little floating JARVIS
 import browsing  # noqa: E402 - websites in the browser you pick
 import dates  # noqa: E402 - holidays and calendar sums
 import extras  # noqa: E402 - conversions, routines and more
+import hologram  # noqa: E402 - 3D holograms to turn, take apart and print
 import trending  # noqa: E402 - lock-in, guard mode, places, layouts and more
 import videos  # noqa: E402 - a YouTube video summed up in seconds
 import facts  # noqa: E402 - looks facts up
@@ -65,8 +72,9 @@ import updater  # noqa: E402 - auto update
 import wake  # noqa: E402 - the wake phrase listener
 
 STATIC = {"/app.css": "text/css", "/app.js": "text/javascript", "/scene.js": "text/javascript",
-          "/sounds.js": "text/javascript", "/ambience.js": "text/javascript", "/guard.js": "text/javascript",
-          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/fx.css": "text/css"}
+          "/sounds.js": "text/javascript", "/ambience.js": "text/javascript", "/guard.js": "text/javascript", "/hologram.js": "text/javascript",
+          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/fx.css": "text/css"}
+BOOT = f"{time.time():.0f}"  # changes every time JARVIS starts, so the window knows to pick up new code
 VENDOR_TYPES = {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".task": "application/octet-stream"}
 VISION_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "particle-ai/particle-1:free",
                  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"]
@@ -276,7 +284,7 @@ def system_prompt(cfg: dict[str, str], question: str = "") -> str:
         "translations, recipes, news about anything, web searches, looking through the camera (what am I holding, rate my "
         "outfit, scan me), combat mode and screen colours, rain and white noise sounds, a workout coach, planes "
         "overhead, people in space and new wallpapers, summing up YouTube videos from a copied link, lock-in focus mode, "
-        "guard mode, places near them, crypto prices, a security check, saving window layouts and a sassy mode. Never say you can't do them; if their wording didn't set it off, give them the short "
+        "holograms (show me a hologram of a spider, or pull up everything about Spider-Man or any subject), guard mode, places near them, crypto prices, a security check, saving window layouts and a sassy mode. Never say you can't do them; if their wording didn't set it off, give them the short "
         "phrase, such as: remind me tomorrow at 4 to study. Never claim you sent or made something yourself. "
         "You notice what matters in the live information below and mention it only when it helps. "
         "Your ears sometimes mishear: if a word looks garbled or you don't recognise a name, never pretend to know it "
@@ -771,6 +779,149 @@ def write_website(topic: str) -> str:
     return ""
 
 
+def stream_model(cfg: dict[str, str], model: str, messages: list[dict], on_text, timeout: int = 60) -> str:
+    """Ask one brain and hand each piece of its reply to on_text as it arrives."""
+    payload = {"model": model, "messages": messages, "max_tokens": 16000, "temperature": 0.7, "stream": True, "reasoning": {"effort": "none"}}
+    request = urllib.request.Request(OPENROUTER_URL, data=json.dumps(payload).encode("utf-8"), method="POST", headers={
+        "Authorization": f"Bearer {cfg['OPENROUTER_API_KEY']}", "Content-Type": "application/json"})
+    pieces: list[str] = []
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - fixed https URL
+            for raw in response:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    chunk = json.loads(data)
+                except json.JSONDecodeError:
+                    continue
+                if chunk.get("error"):
+                    problem = chunk["error"]
+                    raise OpenRouterError(problem.get("code") if isinstance(problem.get("code"), int) else 502, str(problem.get("message") or problem))
+                piece = ((chunk.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
+                if piece:
+                    pieces.append(piece)
+                    on_text(piece)
+    except urllib.error.HTTPError as err:
+        raise OpenRouterError(err.code, err.read()[:400].decode("utf-8", "replace")) from err
+    except (urllib.error.URLError, TimeoutError, OSError) as err:
+        raise OpenRouterError(0, str(err)) from err
+    return "".join(pieces)
+
+
+# the free brains that write the best whole games and sites, tried in order (the usual brains after them)
+BUILDERS = ["baidu/ernie-5.5-flash-preview:free", "nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-ultra-550b-a55b:free"]
+
+
+class _Stop(Exception):
+    """Raised inside a stream to stop a brain that lost the race."""
+
+
+def _whole_page(text: str) -> bool:
+    return bool(re.search(r"(?is)<html.*</html>", text))
+
+
+def build_stream(rules: str, request: str, on_text) -> str:
+    """For "make me a game": two coding brains race. The screen shows whichever starts writing first; the first whole
+    page wins. If both fail, the others are tried one at a time. on_text("\x00RESET") means start the screen over."""
+    cfg = load_settings()
+    messages = [{"role": "system", "content": rules}, {"role": "user", "content": request}]
+    order = list(dict.fromkeys([*BUILDERS, *brains(cfg)]))
+    racers, rest = order[:2], order[2:]
+    lock, wake = threading.Lock(), threading.Event()
+    got = {m: [] for m in racers}
+    finished: dict[str, str] = {}
+    errors: list[OpenRouterError] = []
+    state = {"leader": None, "over": False}
+
+    def run(model: str) -> None:
+        def piece(text: str) -> None:
+            with lock:
+                if state["over"]:
+                    raise _Stop
+                got[model].append(text)
+                if state["leader"] is None:
+                    state["leader"] = model
+                if state["leader"] == model:
+                    on_text(text)
+        try:
+            stream_model(cfg, model, messages, piece, timeout=150)
+        except _Stop:
+            return
+        except OpenRouterError as err:
+            log(f"{model} couldn't build it ({err.status})")
+            errors.append(err)
+        text = "".join(got[model])
+        with lock:
+            finished[model] = text if _whole_page(text) else ""
+            if not finished[model] and state["leader"] == model:
+                # the one on screen gave up: show the other one, from the start of what it has written
+                other = next((m for m in racers if m != model and m not in finished), None)
+                state["leader"] = other
+                on_text("\x00RESET")
+                if other and got[other]:
+                    on_text("".join(got[other]))
+        wake.set()
+
+    for model in racers:
+        threading.Thread(target=run, args=(model,), daemon=True).start()
+    while True:
+        wake.wait(1)
+        wake.clear()
+        with lock:
+            good = next((m for m, text in finished.items() if text), None)
+            if good:
+                state["over"] = True
+                if state["leader"] != good:  # the other one finished first: the screen catches up at once
+                    on_text("\x00RESET")
+                    on_text(finished[good])
+                log(f"Built with {good}")
+                return finished[good]
+            if len(finished) == len(racers):
+                state["over"] = True
+                break
+    for model in rest:
+        on_text("\x00RESET")
+        try:
+            text = stream_model(cfg, model, messages, on_text, timeout=150)
+        except OpenRouterError as err:
+            log(f"{model} couldn't build it ({err.status})")
+            errors.append(err)
+            continue
+        if _whole_page(text):
+            log(f"Built with {model}")
+            return text
+    if errors and all("per-day" in e.detail or e.status == 402 for e in errors):
+        raise errors[-1]
+    return ""
+
+builder.stream = build_stream
+
+
+def _minutes_of(clock: str) -> int:
+    """'4:30 PM' or '3 PM' as minutes after midnight, for putting the day in order."""
+    found = re.match(r"(\d{1,2})(?::(\d{2}))?\s*([AP])", clock.upper())
+    return (int(found.group(1)) % 12 + (12 if found.group(3) == "P" else 0)) * 60 + int(found.group(2) or 0) if found else 0
+
+
+def _today_reminders() -> list[tuple[str, str]]:
+    today = datetime.date.today()
+    found = []
+    for item in reminders.items():
+        due = datetime.datetime.fromisoformat(item["due"])
+        if due.date() == today and item.get("kind") != "heads":
+            found.append((due.strftime("%I:%M %p").lstrip("0"), item["text"]))
+    return sorted(found + schedule.today_list(), key=lambda x: _minutes_of(x[0]))
+
+
+skills.today_reminders = _today_reminders
+phone.respond = lambda cfg, text: respond(cfg, text)
+phone.speak = lambda cfg, text: speak(cfg, text)
+phone.settings = lambda: load_settings()
+phone.save_env = lambda values: save_to_env(values)
 features.write_page = write_website
 features.read_env = read_env_file
 
@@ -959,7 +1110,7 @@ def split_commands(said: str) -> list[str] | None:
 
 def local(text: str, browser: str | None = None) -> dict | None:
     """Everything JARVIS can do without asking the AI. None means he needs to think about it."""
-    for skill in (memory, videos, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
+    for skill in (running, buddy, memory, videos, hologram, builder, texts, schedule, phone, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
         done = skill.handle(text)
         if done is not None:
             return done if isinstance(done, dict) else {"reply": done}
@@ -1315,6 +1466,37 @@ def ai_command(text: str) -> bool:
 
 
 pc_control.extra_command = ai_command
+
+
+def hologram_answers(instructions: str, request: str):
+    """One brain's design after another, best first, until the hologram is happy with one."""
+    cfg = load_settings()
+    if not cfg.get("OPENROUTER_API_KEY"):
+        return
+    failure = None
+    for model in brains(cfg)[:4]:
+        try:
+            yield ask_model(cfg, model, [{"role": "system", "content": instructions}, {"role": "user", "content": request}], timeout=90,
+                            effort="low")
+        except OpenRouterError as err:
+            if "per-day" in err.detail:
+                raise
+            _resting[model], failure = time.time(), err
+            log(f"{model} couldn't design that ({err.status})")
+    if failure:
+        log("No brain could design the hologram")
+
+
+def hologram_ready(done: dict) -> None:
+    words = str(done.get("reply", "")).replace("{you}", load_settings()["JARVIS_CALLS_YOU"])
+    if words:
+        log(f"JARVIS: {words}")
+    skills.events.push({"type": "panel", "panel": done.get("panel"), "effect": done.get("effect"), "say": words}, keep=60)
+
+
+hologram.ask = hologram_answers
+hologram.token = lambda: read_env_file().get("SKETCHFAB_TOKEN", "").strip()
+hologram.push = hologram_ready
 videos.write = lambda instructions, request: write_text(load_settings(), instructions, request)
 messaging.env = read_env_file
 messaging.compose = compose_email
@@ -1488,6 +1670,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, _icons[size], "image/png")
         elif path == "/api/voice":
             self._play(self.path.partition("?id=")[2])
+        elif path.startswith("/api/holo/") and re.fullmatch(r"/api/holo/\d+/\d+/\d+", path):
+            found = hologram.shape(*map(int, path.split("/")[3:5]))
+            if found:
+                self._send(200, json.dumps(found).encode("utf-8"), "application/json")
+            else:
+                self._json(404, {"error": "gone"})
         elif path == "/api/greetings":
             self._json(200, {"lines": ready_lines()})
         elif path in STATIC:
@@ -1496,12 +1684,14 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "web" / path.lstrip("/")).read_bytes(), "audio/mpeg")
         elif path.startswith("/vendor/") and path[8:] in features.HAND_FILES and (ROOT / "web" / path[1:]).is_file():
             self._send(200, (ROOT / "web" / path[1:]).read_bytes(), VENDOR_TYPES[Path(path).suffix])
-        elif path in ("/api/state", "/api/events"):
+        elif path in ("/api/state", "/api/events", "/api/buddy"):
             # the custom header keeps other websites from reading these
             if self.headers.get("X-Jarvis") != "1":
                 self._json(403, {"error": "not allowed"})
+            elif path == "/api/buddy":
+                self._json(200, buddy.state())
             elif path == "/api/state":
-                self._json(200, {**skills.dashboard(), "wake": bool(_listener and _listener.ready),
+                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "wake": bool(_listener and _listener.ready),
                                  "clap": bool(skills.load()["clap"]), "native_wake": os.name == "nt",
                                  "screens": skills.load().get("screens", "one"),
                                  "protocols": [p["say"] for p in load_protocols()]})
@@ -1598,6 +1788,25 @@ class Handler(BaseHTTPRequestHandler):
                 features.dial(str(data.get("name") or ""))
             elif name == "spotify":
                 features.open_spotify(str(data.get("query") or ""))
+            elif name == "song_extra":
+                self._json(200, features.song_extra(str(data.get("title") or "")[:120], str(data.get("artist") or "")[:120],
+                                                    str(data.get("album") or "")[:120], int(data.get("length") or 0)))
+                return
+            elif name == "buddy_state":
+                buddy.update(str(data.get("mood") or ""), str(data.get("words") or ""))
+            elif name == "buddy_talk":
+                if not skills.events.clients:
+                    show_screen()
+                skills.events.push({"type": "clap"}, keep=15)
+            elif name == "buddy_open":
+                show_screen()
+            elif name == "buddy_hide":
+                buddy.dismissed()
+            elif name == "build_open":
+                self._json(200, {"panel": builder.open_folder(str(data.get("folder") or ""))})
+                return
+            elif name == "build_tested":
+                builder.tested(str(data.get("job") or ""), str(data.get("errors") or "")[:2000])
             elif name == "open_site":
                 features.open_site(str(data.get("folder") or ""))
             elif name == "get_sounds":
@@ -1744,8 +1953,14 @@ def main() -> None:
     if not NO_BROWSER:
         keep_my_number()
         reminders.start()
+        schedule.start()
+        phone.boot()
+        buddy.port = _port
+        buddy.tuck_away = screens.minimize
+        buddy.boot()
         skills.restore_timers()
         threading.Thread(target=ready_greetings, daemon=True).start()
+        threading.Thread(target=hologram.warm, daemon=True).start()
     if sys.platform == "darwin" and not NO_BROWSER:
         try:
             desktop.mac.make_app(ROOT, desktop._png)  # the desktop icon

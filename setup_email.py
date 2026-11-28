@@ -8,6 +8,40 @@ import ssl
 
 import jarvis
 import messaging
+import sys
+
+
+def check_and_save(address: str, password: str) -> tuple[bool, str]:
+    """Try the address and app password for real (reading and sending), and save them only if both work."""
+    password = password.replace(" ", "").strip()
+    address = address.strip()
+    if not (address and password):
+        return False, "Type your email address and the app password."
+    domain = address.rpartition("@")[2].lower()
+    host = jarvis.features.MAIL_HOSTS.get(domain)
+    sender = messaging.SMTP.get(domain)
+    if not (host and sender):
+        return False, "I only know Gmail, iCloud, Yahoo and AOL addresses."
+    try:
+        reader = imaplib.IMAP4_SSL(host, timeout=20)
+        reader.login(address, password)
+        reader.logout()
+        with smtplib.SMTP_SSL(sender, 465, timeout=20, context=ssl.create_default_context()) as server:
+            server.login(address, password)
+    except (imaplib.IMAP4.error, smtplib.SMTPAuthenticationError):
+        return False, ("The email service said no to that password. It has to be an APP password (16 letters), "
+                       "not your normal one. Make a new one and try again.")
+    except OSError as err:
+        return False, f"I couldn't reach the email service ({type(err).__name__}). Check the internet."
+    jarvis.save_to_env({"EMAIL_ADDRESS": address, "EMAIL_APP_PASSWORD": password})
+    return True, 'Connected! Say "Jarvis, check my email".'
+
+
+if "--stdin" in sys.argv:  # the Windows window sends the two lines here, so the password is never on a command line
+    lines = sys.stdin.read().splitlines() + ["", ""]
+    ok, words = check_and_save(lines[0], lines[1])
+    print(("OK " if ok else "NO ") + words)
+    raise SystemExit(0)
 
 current = jarvis.read_env_file().get("EMAIL_ADDRESS", "")
 print("""

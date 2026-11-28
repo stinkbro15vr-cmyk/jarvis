@@ -168,6 +168,7 @@
 
   // a small button on every pop-up, and dragging one off the window, both give it a window of its own
   window.popOut = (kind, x, y) => {
+    if (kind === 'holo') return false; // the hologram table stays put
     const data = Panels.data(kind), win = Panels.win(kind);
     if (!data || !win) return false;
     const box = win.getBoundingClientRect();

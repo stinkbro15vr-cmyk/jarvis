@@ -198,7 +198,7 @@ const Holo = (() => {
       ['Open your hand', 'app wheel (pinch it with the other)'], ['Hands together, pull apart', 'open the desk'],
       ['Drop a window up top', 'close it'], ['Swipe fast', 'clear everything'], ['Thumbs up or down', 'volume'],
       ['Rock sign', 'play or pause'], ['Three fingers', 'next song'], ['Peace sign', 'take a photo'], ['Fist', 'hide or show windows'],
-      ['Say bigger hands', 'or smaller hands']]) {
+      ['Say bigger hands', 'or smaller hands'], ['Say center my hands', 'if they sit off to one side']]) {
       const li = el('li');
       li.append(el('b', '', move), el('span', '', does));
       guide.append(li);
@@ -295,7 +295,10 @@ const Holo = (() => {
         looked = now;
         const found = tracker.detectForVideo(video, now).landmarks || [];
         cost = cost * 0.85 + (performance.now() - now) * 0.15;
-        Tracking.add(found.map((marks) => marks.map((m) => toScreen(m, video))), now);
+        const raw = found.map((marks) => marks.map((m) => toScreen(m, video)));
+        learn(raw, now);
+        if (raw.length) lastRaw = raw;
+        Tracking.add(raw.map((pts) => pts.map(reach)), now);
         const seenAt = found.length ? now : looks.found || 0;
         looks = [...looks.filter((x) => now - x < 1000), now];
         looks.found = seenAt;
@@ -318,10 +321,54 @@ const Holo = (() => {
       const count = root.querySelector('.holo-count');
       if (seen.length) count.textContent = `${seen.length} HAND${seen.length > 1 ? 'S' : ''} \u00b7 ${looks.length}/S`;
       // a hand that fills the picture leaves no room for the other one
-      const close = seen.some((p) => dist(p[0], p[9]) > innerHeight * .3);
+      const close = seen.some((p) => dist(p[0], p[9]) > innerHeight * .3 * REACH);
       if (close && !root.dataset.close) note('Sit back a little, so both hands fit in the picture.');
       root.dataset.close = close ? '1' : '';
     })();
+  }
+
+  // Where your hands rest decides the middle of the screen. A laptop camera looks down at you, so hands held
+  // comfortably show up low in its picture, and spread apart they'd sit in the bottom corners. JARVIS keeps
+  // learning where you hold them (slowly, so pointing around doesn't move it) and treats that spot as the
+  // screen's middle, then stretches the space around it so small moves reach every edge.
+  // "Center my hands" sets it at once from where your hands are now.
+  const REACH = 1.45;
+  let rest = null;
+  try { rest = JSON.parse(localStorage.getItem('jarvis.handrest') || 'null'); } catch { rest = null; }
+  let restSaved = 0, learnt = 0;
+  function middleOf(raw) {
+    const palms = raw.map((pts) => pts[9]);
+    return { x: palms.reduce((s, p) => s + p.x, 0) / palms.length / innerWidth, y: palms.reduce((s, p) => s + p.y, 0) / palms.length / innerHeight };
+  }
+  function learn(raw, now) {
+    if (!raw.length) return;
+    const m = middleOf(raw);
+    if (!rest) rest = { x: .5, y: .62 }; // a first guess: a little low, where most people hold their hands
+    // quick to learn the first time (about the first ten seconds), then slow, so reaching for the top of the
+    // screen doesn't drag the middle along with it. Two hands say more about where the middle is than one.
+    learnt += 1;
+    const pull = (learnt < 250 && !rest.sure ? .03 : .0025) * (raw.length > 1 ? 1.6 : 1);
+    if (learnt >= 250) rest.sure = true;
+    rest.x += (Math.min(.75, Math.max(.25, m.x)) - rest.x) * pull;
+    rest.y += (Math.min(.85, Math.max(.3, m.y)) - rest.y) * pull;
+    if (now - restSaved > 5000) { restSaved = now; localStorage.setItem('jarvis.handrest', JSON.stringify(rest)); }
+  }
+  function centre() {
+    const last = lastRaw;
+    if (!last?.length) { note('Show me your hands first, then say center my hands.'); return; }
+    rest = { ...middleOf(last), sure: true };
+    localStorage.setItem('jarvis.handrest', JSON.stringify(rest));
+    note('Hands centred. Where they are now is the middle of the screen.');
+  }
+  let lastRaw = [];
+  // camera point -> screen point, stretched around where your hands rest
+  function reach(p) {
+    const r = rest || { x: .5, y: .62 };
+    // below the resting spot there's often only a sliver of camera picture left, so that part stretches more
+    // (up to 3x), letting a small dip of the hand still reach the dock at the bottom
+    const dy = p.y - r.y * innerHeight;
+    const down = Math.max(REACH, Math.min(3, .5 / Math.max(.05, .97 - r.y) / 1.18));
+    return { x: innerWidth / 2 + (p.x - r.x * innerWidth) * REACH, y: innerHeight / 2 + dy * (dy > 0 ? down : REACH) };
   }
 
   // camera point -> screen point (mirrored, matching the "cover" fit of the video)
@@ -592,7 +639,7 @@ const Holo = (() => {
     document.body.classList.remove('holo', 'tucked');
   }
   document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && root) stop(); });
-  return { start, stop, resize, get on() { return !!root; }, use: (p) => plugins.push(p), gesture, hands, feed, globe, get strokes() { return strokes; } };
+  return { start, stop, resize, centre, get on() { return !!root; }, use: (p) => plugins.push(p), gesture, hands, feed, globe, get strokes() { return strokes; } };
 })();
 
 // ---------------------------------------------------------------- wake by clap or voice where Windows can't (Mac)

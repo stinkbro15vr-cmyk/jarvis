@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="theme-color" content="#02070f">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/phone.css">
+<title>J.A.R.V.I.S.</title>
+</head>
+<body>
+  <!-- the arc reactor, drawn once and reused (its glow sits outside, so a hidden screen can't take it away) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs><radialGradient id="core"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#9beaff"/><stop offset=".62" stop-color="#1aa9e0" stop-opacity=".45"/><stop offset="1" stop-color="#1aa9e0" stop-opacity="0"/></radialGradient></defs>
+  </svg>
+  <template id="reactorShape">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="r r1" cx="100" cy="100" r="95"/>
+      <circle class="r r2" cx="100" cy="100" r="84"/>
+      <circle class="r r3" cx="100" cy="100" r="70"/>
+      <circle class="r r4" cx="100" cy="100" r="56"/>
+      <circle class="glow" cx="100" cy="100" r="50" fill="url(#core)"/>
+    </svg>
+  </template>
+
+  <section id="login" class="login" hidden>
+    <div class="reactor" data-reactor></div>
+    <h1>JARVIS</h1>
+    <p>Enter the 6-digit passcode shown on your computer.</p>
+    <form id="loginForm" autocomplete="off">
+      <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" aria-label="Passcode">
+      <button type="submit">Connect</button>
+    </form>
+    <p id="loginNote" class="note" role="status"></p>
+  </section>
+
+  <main id="app" class="app" hidden>
+    <div class="views">
+      <!-- home -->
+      <section class="view" data-view="home">
+        <header class="bar">
+          <span class="link" id="status"><i></i><span>Online</span></span>
+          <button class="round voice" aria-label="Voice replies"></button>
+        </header>
+        <button class="reactor big" data-reactor id="talk" aria-label="Talk to JARVIS"></button>
+        <div class="greet">
+          <h1 id="hello">Good day</h1>
+          <p id="date"></p>
+        </div>
+        <div class="tiles">
+          <div class="tile"><small>Weather</small><b id="temp">—</b><span id="sky">&nbsp;</span></div>
+          <button class="tile" data-go="calendar"><small>Next up</small><b id="nextTime">—</b><span id="nextWhat">Nothing planned</span></button>
+        </div>
+        <div class="panel presence" id="presence">
+          <div class="presence-top"><i></i><div><b id="busyText">You're free</b><span id="busyNote">&nbsp;</span></div></div>
+          <div class="segments">
+            <button data-quiet="I'm busy for 30 minutes">30 min</button>
+            <button data-quiet="I'm busy for an hour">1 hour</button>
+            <button data-quiet="I'm busy for 2 hours">2 hours</button>
+            <button data-quiet="I'm free">Free</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button data-say="brief me"><i data-icon="sun"></i>Brief me</button>
+          <button data-say="who texted me while i was busy"><i data-icon="chat"></i>Who texted</button>
+          <button data-say="check my texts"><i data-icon="mail"></i>My texts</button>
+          <button data-say="what's open on my computer"><i data-icon="screen"></i>Open apps</button>
+        </div>
+        <p class="countdown" id="countdown"></p>
+      </section>
+
+      <!-- talk -->
+      <section class="view chat" data-view="chat" hidden>
+        <header class="bar">
+          <div class="who"><div class="reactor mini" data-reactor></div><div><b>JARVIS</b><span id="mode">Ready</span></div></div>
+          <button class="round voice" aria-label="Voice replies"></button>
+        </header>
+        <div id="feed" class="feed" aria-live="polite">
+          <div class="empty" id="empty">
+            <h2>Ask me anything.</h2>
+            <p>Tap the box, then the microphone on your keyboard to talk.</p>
+          </div>
+        </div>
+        <div class="suggest">
+          <button data-say="what's on my calendar this week">My week</button>
+          <button data-say="what's the weather">Weather</button>
+          <button data-say="make me a snake game">Make a game</button>
+          <button data-say="play blinding lights">Play music</button>
+          <button data-say="tell me a joke">Joke</button>
+        </div>
+        <form id="ask" class="composer" autocomplete="off">
+          <input id="text" placeholder="Message JARVIS" enterkeyhint="send" aria-label="Message JARVIS">
+          <button type="submit" aria-label="Send" data-icon="send"></button>
+        </form>
+      </section>
+
+      <!-- calendar -->
+      <section class="view" data-view="calendar" hidden>
+        <header class="bar"><h2>Calendar</h2><button class="round" id="addBtn" aria-label="Add an event" data-icon="plus"></button></header>
+        <div class="days" id="days"></div>
+        <h3 id="dayName"></h3>
+        <div id="events" class="events"></div>
+      </section>
+
+      <!-- arcade -->
+      <section class="view" data-view="arcade" hidden>
+        <header class="bar"><h2>Arcade</h2></header>
+        <p class="sub">Everything JARVIS has built for you.</p>
+        <div id="arcade" class="arcade"></div>
+      </section>
+    </div>
+
+    <nav class="tabs">
+      <button data-go="home" class="on"><i data-icon="home"></i>Home</button>
+      <button data-go="chat"><i data-icon="spark"></i>Talk</button>
+      <button data-go="calendar"><i data-icon="cal"></i>Calendar</button>
+      <button data-go="arcade"><i data-icon="game"></i>Arcade</button>
+    </nav>
+  </main>
+
+  <!-- new event -->
+  <div id="sheet" class="sheet" hidden>
+    <form id="eventForm" autocomplete="off">
+      <i class="grab"></i>
+      <h2>New event</h2>
+      <label>Name<input id="evTitle" maxlength="60" placeholder="Practice" required></label>
+      <label>Day<input id="evDate" type="date" required></label>
+      <div class="two"><label>From<input id="evStart" type="time" required></label><label>To<input id="evEnd" type="time" required></label></div>
+      <p id="evNote" class="note"></p>
+      <button type="submit" class="primary">Add to calendar</button>
+      <button type="button" class="plain" id="evCancel">Cancel</button>
+    </form>
+  </div>
+
+  <section id="player" class="player" hidden>
+    <button id="closePlayer" class="close">Close</button>
+    <iframe id="game" title="Game"></iframe>
+  </section>
+<script src="/phone.js"></script>
+</body>
+</html>

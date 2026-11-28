@@ -39,9 +39,15 @@ const Hear = (() => {
     const heard = String(words).toLowerCase().match(/[a-z']+/g) || [];
     return heard.length > 0 && heard.filter((w) => his.has(w)).length / heard.length > 0.5;
   };
+  // while holograms are open you can just talk to them: "next", "let's start with the mask", "select a machine"
+  const HOLO = new RegExp("^(?:(?:ok(?:ay)?|now|so|and|alright|all right|um+|uh+|then)[\\s,.]+)*(?:next(?: one)?|previous(?: one)?|go back|no(?:[\\s,.]+no)+|"
+    + "there we go|that'?s (?:the one|it)|(?:let'?s |lets )?(?:start|begin) with .{2,30}|(?:show me|select|pick|choose|grab) .{2,40}|take (?:it|that) apart|"
+    + "put (?:it|that) (?:back )?together|zoom (?:in|out)|spin it|stop spinning|(?:let'?s )?(?:3d )?print (?:it|this|that)|(?:we )?(?:just )?select (?:one of )?(?:the )?ma\\w*|"
+    + "(?:for .{0,40}?)?(?:i(?:'d| would)? like to |i'?ll |let'?s )?use (?:my |the )?.{2,30}|pull up (?:everything|anything|all) .{3,60}|close (?:the )?holograms?|save (?:the )?file|cancel)[\\s.!?]*$", 'i');
   // the words meant for JARVIS, or null if he wasn't spoken to
   function command(text) {
     const said = String(text).replace(/’/g, "'").trim();
+    if (window.holoOpen?.() && HOLO.test(said)) return trim(said);
     if (WAKING.test(said)) {
       const more = trim(said.replace(HOME, ' ').replace(new RegExp(WAKING, 'gi'), ' ').replace(EVERY_NAME, ' ')
         .replace(/\b(?:hey|ok|okay|yo|buddy|please|now|sir|and|then|dad|dads|dad's|daddy|daddys|daddy's|daddies|is|home|back|here|the|sleepy ?head)\b/gi, ' '));
@@ -128,7 +134,7 @@ const Hear = (() => {
     const words = sentence();
     const said = command(words);
     drop();
-    if (said === null || (state === 'speaking' && !NAME.test(words))) return;
+    if (said === null || (state === 'speaking' && !NAME.test(words))) return; // while he talks, only his name counts
     const greeting = said === 'hey jarvis' || said === HOMECOMING;
     if (greeting && Date.now() - lastWake < 6000) { expectUntil = Date.now() + 6000; return; } // he's answered that already
     if (!canListen()) {

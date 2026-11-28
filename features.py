@@ -207,8 +207,74 @@ def find_song(query: str) -> dict | None:
     shown = f"{who} with {featured.group(1)}" if featured else who
     return {"title": name, "artist": shown, "album": song.get("collectionName", ""), "preview": song.get("previewUrl", ""),
             "art": song.get("artworkUrl100", "").replace("100x100", "600x600"), "query": query,
+            "genre": song.get("primaryGenreName", ""), "year": str(song.get("releaseDate", ""))[:4],
+            "length": round((song.get("trackTimeMillis") or 0) / 1000), "explicit": song.get("trackExplicitness") == "explicit",
             # what to type into Spotify: the song and the artist they asked for, so the real one comes up first
             "search": f"{name} {artist or who}"}
+
+
+def _json(url: str) -> object:
+    return json.loads(skills._get(url))
+
+
+def song_extra(title: str, artist: str, album: str = "", length: int = 0) -> dict:
+    """For the Now Playing pop-up: the lyrics (timed to the song when possible) and a few lines about it.
+    Lyrics come from LRCLIB (free, open), the words about it from Wikipedia. Fetched after the pop-up shows."""
+    who = re.split(r" with | feat\.? | featuring |, | & ", artist or "", flags=re.I)[0].strip()
+    found: dict = {"lyrics": "", "synced": "", "about": "", "link": ""}
+
+    def lyrics() -> None:
+        tries = []
+        if who:
+            ask = {"track_name": title, "artist_name": who}
+            if length:
+                ask["duration"] = length
+            tries.append("https://lrclib.net/api/get?" + urllib.parse.urlencode(ask))
+        tries.append("https://lrclib.net/api/search?" + urllib.parse.urlencode({"q": f"{title} {who}".strip()}))
+        for url in tries:
+            try:
+                got = _json(url)
+            except (OSError, ValueError):
+                continue
+            items = got if isinstance(got, list) else [got]
+            for item in items:
+                if not isinstance(item, dict) or item.get("instrumental"):
+                    continue
+                if _plain(item.get("trackName", "")) != _plain(title) and difflib.SequenceMatcher(
+                        None, _plain(item.get("trackName", "")), _plain(title)).ratio() < 0.8:
+                    continue
+                if item.get("plainLyrics") or item.get("syncedLyrics"):
+                    found["lyrics"] = (item.get("plainLyrics") or "")[:8000]
+                    found["synced"] = (item.get("syncedLyrics") or "")[:12000]
+                    return
+
+    def about() -> None:
+        try:
+            hits = _json("https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
+                {"action": "query", "list": "search", "srsearch": f"{title} {who} song", "format": "json", "srlimit": 4}))
+        except (OSError, ValueError):
+            return
+        names = [h.get("title", "") for h in (hits.get("query") or {}).get("search", [])]
+        for name in names:
+            if _plain(title) not in _plain(name):
+                continue
+            try:
+                page = _json("https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(name.replace(" ", "_")))
+            except (OSError, ValueError):
+                continue
+            text = page.get("extract") or ""
+            # only a page about this song (or its album), never a namesake film or place
+            if re.search(r"\b(?:song|single|track|album|recorded|released)\b", text, re.I) and (not who or who.lower().split()[-1] in text.lower()):
+                found["about"] = " ".join(re.split(r"(?<=[.!?])\s+", text)[:3])[:700]
+                found["link"] = (page.get("content_urls") or {}).get("desktop", {}).get("page", "")
+                return
+
+    jobs = [threading.Thread(target=job, daemon=True) for job in (lyrics, about)]
+    for job in jobs:
+        job.start()
+    for job in jobs:
+        job.join(12)
+    return found
 
 
 def music(query: str, app: str | None = None) -> dict:

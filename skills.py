@@ -139,11 +139,23 @@ def spoken_time(seconds: float) -> str:
     return " and ".join(f"{n} {u}{'s' if n != 1 else ''}" for n, u in parts if n) or "no time"
 
 
-def add_timer(seconds: int, label: str, say: str, kind: str = "alert") -> None:
+def add_timer(seconds: int, label: str, say: str, kind: str = "alert", wake: dict | None = None) -> None:
+    """wake: a wake-up alarm, {"at": [hour, minute], "repeat": "" | "daily" | "weekdays"}. Its briefing is worked out when it rings."""
     timer_id = next(_timer_ids)
 
     def ring() -> None:
         _timers.pop(timer_id, None)
+        _keep_timers()
+        if wake:
+            if wake.get("repeat"):  # set the next one before anything else, so a hiccup can't lose it
+                due = next_wake(*wake["at"], wake["repeat"])
+                add_timer(int((due - dt.datetime.now()).total_seconds()), label, "", "morning", wake)
+            card = morning()
+            _woke[0] = time.time()
+            events.push({"type": "morning", "text": card["say"], "card": card}, keep=900)
+            show_screen()
+            ring_phone(card["say"])
+            return
         _keep_timers()
         words = say() if callable(say) else say
         events.push({"type": kind, "text": words}, keep=600)
@@ -153,7 +165,7 @@ def add_timer(seconds: int, label: str, say: str, kind: str = "alert") -> None:
     clock = threading.Timer(seconds, ring)
     clock.daemon = True
     _timers[timer_id] = {"label": label, "due": time.time() + seconds, "total": seconds, "clock": clock,
-                         "say": None if callable(say) else say, "kind": kind}
+                         "say": None if callable(say) else say, "kind": kind, "wake": wake}
     clock.start()
     _keep_timers()
 
@@ -174,7 +186,7 @@ def restore_timers() -> None:
         if item.get("every"):
             add_repeating(item["every"], item["task"], wait)
         else:
-            add_timer(wait, item["label"], item.get("say") or f"Your {item['label']} is done.", item.get("kind", "alert"))
+            add_timer(wait, item["label"], item.get("say") or f"Your {item['label']} is done.", item.get("kind", "alert"), item.get("wake"))
 
 
 def timers() -> list[dict]:
@@ -225,11 +237,16 @@ def weather(city: str) -> dict | None:
         name, _, region = city.partition(" in ")
         query = urllib.parse.urlencode({"name": name.strip(), "count": 10})
         places = json.loads(_get(f"https://geocoding-api.open-meteo.com/v1/search?{query}")).get("results") or []
-        if not places and " " in name.strip() and not region:
-            # "springfield illinois": try the last word as the state
-            name, _, region = name.strip().rpartition(" ")
-            query = urllib.parse.urlencode({"name": name, "count": 10})
+        words = name.split()
+        cut = len(words) - 1
+        while not places and cut >= 1 and not region:
+            # "springfield illinois", "salt lake city utah": try fewer words, the rest being where it is
+            query = urllib.parse.urlencode({"name": " ".join(words[:cut]), "count": 10})
             places = json.loads(_get(f"https://geocoding-api.open-meteo.com/v1/search?{query}")).get("results") or []
+            if places:
+                rest = words[cut:]
+                region = {"fl": "florida", "ca": "california", "ny": "new york", "tx": "texas", "ga": "georgia"}.get(rest[-1], rest[-1])
+            cut -= 1
         if not places:
             return None
         place = next((p for p in places if region and region in str(p.get("admin1", "")).lower()), places[0])
@@ -366,6 +383,64 @@ def countdowns() -> list[dict]:
 
 def _count(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+_woke = [0.0]  # when the last wake-up went off, so "snooze" knows there's one to snooze
+today_reminders = lambda: []  # noqa: E731 - jarvis.py fills this in: today's reminders, [(time, task)]
+
+
+def next_wake(hour: int, minute: int, repeat: str = "", now: dt.datetime | None = None) -> dt.datetime:
+    now = now or dt.datetime.now()
+    due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    while due <= now or (repeat == "weekdays" and due.weekday() >= 5):
+        due += dt.timedelta(days=1)
+    return due
+
+
+def morning() -> dict:
+    """The wake-up briefing: the words he says, and what the wake-up screen shows."""
+    you, now, data = _you(), dt.datetime.now(), load()
+    hello = "Good morning" if now.hour < 12 else "Good afternoon" if now.hour < 18 else "Good evening"
+    card = {"hello": f"{hello}, {you}", "time": now.strftime("%I:%M").lstrip("0"), "half": now.strftime("%p"),
+            "date": now.strftime("%A, %B ") + str(now.day), "weather": None, "today": [], "todos": data["todos"][:4],
+            "headline": "", "countdown": ""}
+    words = [f"{hello}, {you}. It's {now.strftime('%I:%M %p').lstrip('0')} on {card['date']}. Time to get up."]
+    try:
+        w = weather(data["city"])
+    except Exception:  # noqa: BLE001 - the briefing still goes ahead without it
+        w = None
+    if w:
+        card["weather"] = w
+        coat = (" Take a coat." if w["low"] < 45 else "") + (" Grab an umbrella too." if w["rain"] >= 50 else "")
+        words.append(f"Outside it's {w['temp']} degrees and {w['sky']}, heading for {w['high']}.{coat}")
+    try:
+        card["today"] = [{"when": when, "text": task} for when, task in today_reminders()][:5]
+    except Exception:  # noqa: BLE001
+        pass
+    if card["today"]:
+        first = card["today"][0]
+        more = f", and {_count(len(card['today']) - 1, 'more thing')} after that" if len(card["today"]) > 1 else ""
+        words.append(f"Today you've got {first['text']} at {first['when']}{more}.")
+    else:
+        words.append("Nothing on the schedule today, so it's yours to fill.")
+    if card["todos"]:
+        words.append(f"On your list: {card['todos'][0]}" + (f", and {_count(len(data['todos']) - 1, 'other')}." if len(data["todos"]) > 1 else "."))
+    upcoming = countdowns()
+    if upcoming and upcoming[0]["days"] <= 45:
+        first = upcoming[0]
+        card["countdown"] = f"{first['name'].title()} · {'today' if first['days'] == 0 else _count(first['days'], 'day')}"
+        words.append(f"{first['name'].title()} is today." if first["days"] == 0 else f"{_count(first['days'], 'day')} until {first['name'].title()}.")
+    try:
+        top = news()[:1]
+    except Exception:  # noqa: BLE001
+        top = []
+    if top:
+        card["headline"] = re.sub(r" - [^-]+$", "", top[0])
+        words.append(f"In the news: {card['headline']}.")
+    words.append(phrasing.pick(["Up you get. I'll have everything ready.", "Let's make it a good one.", "Stretch first, phone second.",
+                                "Breakfast is calling. I'd answer.", "Today looks like a good day to build something."]))
+    card["say"] = " ".join(words)
+    return card
 
 
 def briefing(opening: str) -> str:
@@ -564,6 +639,35 @@ def handle(text: str) -> str | dict | None:
         if 0 < seconds <= 86400:
             add_timer(seconds, task, f"Reminder, {_you()}: {task}.")
             return f"I'll remind you to {task} in {spoken_time(seconds)}, {{you}}."
+    found = match(r"(?:(?:please |can you )?wake me(?: up)?|set (?:a |my )?wake ?up(?: alarm)?(?: for)?|set (?:an |a |my )?(?:morning )?alarm(?: for)?)(?: at)? "
+                  r"(\d{1,2})(?:[: ](\d{2}))? ?(a\.?m\.?|p\.?m\.?|in the morning|o'?clock)?(?: (?:tomorrow|tomorrow morning))?"
+                  r"(?: ?(every ?day|every morning|daily|each morning|on weekdays|every weekday|on school days|weekdays|school days))?(?: and brief me| with (?:a |my )?briefing)?")
+    if found and (said.startswith(("wake", "please wake", "can you wake", "set a wake", "set my wake", "set wake")) or found.group(4) or "morning" in said):
+        hour, minute = int(found.group(1)), int(found.group(2) or 0)
+        half = (found.group(3) or "")[:1]
+        if hour < 24 and minute < 60:
+            if half in ("a", "p"):
+                hour = hour % 12 + (12 if half == "p" else 0)
+            repeat = "" if not found.group(4) else "weekdays" if re.search(r"week|school", found.group(4)) else "daily"
+            due = next_wake(hour, minute, repeat)
+            label = due.strftime("%I:%M %p").lstrip("0")
+            add_timer(int((due - dt.datetime.now()).total_seconds()), f"Wake up {label}", "", "morning", {"at": [hour, minute], "repeat": repeat})
+            often = {"daily": " every morning", "weekdays": " every weekday"}.get(repeat, " " + ("tomorrow" if due.date() != dt.date.today() else "today"))
+            return {"reply": f"Wake-up set for {label}{often}, {{you}}. I'll talk you through your day when I wake you. Keep the computer on so I can.",
+                    "effect": "scan"}
+    if match(r"(?:test|try|show me|run|preview)(?: my| the)? (?:wake ?up|morning)(?: alarm| briefing| routine| screen)?|wake me up now"):
+        card = morning()
+        _woke[0] = time.time()
+        return {"reply": card["say"], "morning": card, "effect": "wake"}
+    snooze = match(r"(?:snooze|hit snooze|(?:just )?(?P<n>\d{1,2}|five|ten|two|three) more minutes?|let me sleep(?: a bit)?(?: longer| more)?|not yet|i'?m (?:so )?tired)(?: please)?")
+    if snooze and time.time() - _woke[0] < 1800:
+        words = {"two": 2, "three": 3, "five": 5, "ten": 10}
+        n = snooze.group("n")
+        minutes = min(30, max(1, int(n) if n and n.isdigit() else words.get(n or "", 9)))
+        add_timer(minutes * 60, f"Snooze {minutes} min", "", "morning", {"at": [dt.datetime.now().hour, dt.datetime.now().minute], "repeat": ""})
+        _woke[0] = 0.0
+        return {"reply": phrasing.pick([f"Fine. {minutes} more minutes, {{you}}. I'll be back.", f"Snoozing for {minutes} minutes, {{you}}. I won't forget.",
+                                        f"{minutes} minutes. Not a second more, {{you}}."]), "effect": "sleep"}
     found = (match(r"(?:set (?:an )?alarm (?:for )?|wake me (?:up )?at )(\d{1,2})(?:[: ](\d{2}))? ?(a\.?m\.?|p\.?m\.?)?"))
     if found:
         hour, minute, half = int(found.group(1)), int(found.group(2) or 0), (found.group(3) or "")[:1]

@@ -31,7 +31,7 @@ const Ears = (() => {
   }
 
   // hooks: level(0..1), done(words), problem(text). handsFree stops by itself when you go quiet.
-  async function start(handsFree, hooks) {
+  async function start(handsFree, hooks, patience = 7000) {
     if (live) return false;
     const session = { cancelled: false, stop: () => { session.wanted = true; } };
     live = session;
@@ -78,7 +78,7 @@ const Ears = (() => {
       loudest = Math.max(loudest, level);
       hooks.level(Math.min(1, level * 8));
       if (level > Math.max(0.018, floor * 3)) spoke = now; else floor = floor * 0.9 + level * 0.1;
-      const quiet = handsFree && ((spoke && now - spoke > 750) || (!spoke && now - began > 7000));
+      const quiet = handsFree && ((spoke && now - spoke > 750) || (!spoke && now - began > patience));
       if (session.wanted || quiet || now - began > 15000) finish();
     };
     source.connect(tap);

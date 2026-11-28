@@ -383,6 +383,8 @@ def handle(text: str) -> dict | str | None:
 
     if match(r"(?:take|snap|shoot)(?: me)? (?:a )?(?:photo|picture|selfie|pic)(?: of me)?"):
         return {"reply": "Look at the camera, {you}.", "effect": "photo"}
+    if match(r"(?:re)?(?:center|centre|recenter|recentre|calibrate|fix|reset)(?: my| the)? hands?(?: position| tracking)?(?: please)?|(?:my )?hands are (?:in the corners?|too low|off|wrong)"):
+        return {"reply": "Hold your hands where they feel comfortable, {you}. Centring them now.", "effect": "hands_centre"}
     found = match(r"(?:make |)(?:(?:my |the )?hands? )?(bigger|larger|smaller|normal)(?: (?:size )?hands?)?(?: size)?")
     if found and "hand" in said:
         kind = {"bigger": "up", "larger": "up", "smaller": "down", "normal": "reset"}[found.group(1)]
