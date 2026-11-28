@@ -1180,6 +1180,28 @@ def finish(done: dict) -> dict:
 
 
 _restart = False  # set after an update, so a fresh copy starts as this one closes
+_last_talk = 0.0  # when someone last spoke to him
+LOOK_AGAIN = 2 * 3600  # how often he looks for a newer version while running
+
+
+def keep_updated(server, first: float = 15 * 60) -> None:
+    """He runs for days (closing his window doesn't stop him), so looking only as he starts isn't enough. He looks
+    again now and then, and swaps to a new version when nobody has been talking to him for a while."""
+    global _restart
+    wait = first
+    while True:
+        time.sleep(wait)
+        repo = load_settings()["UPDATE_REPO"]
+        if repo in ("", "off"):
+            wait = LOOK_AGAIN
+        elif time.time() - _last_talk < 600 or builder._busy.locked():
+            wait = 600  # you're using him: try again shortly
+        elif updater.update(repo, log):
+            _restart = True
+            server.shutdown()
+            return
+        else:
+            wait = LOOK_AGAIN
 
 
 def look_for_update(install: bool) -> dict:
@@ -1356,7 +1378,8 @@ def work_out(cfg: dict[str, str], text: str) -> dict | None:
 
 def respond(cfg: dict[str, str], text: str) -> dict:
     """Protocols first, then skills and PC commands, and the AI brain for everything else."""
-    global _voice_override, _persona
+    global _voice_override, _persona, _last_talk
+    _last_talk = time.time()
     title = cfg["JARVIS_CALLS_YOU"]
     log(f"You:    {text}")
     understood = hearing.fix(text)
@@ -1977,6 +2000,7 @@ def main() -> None:
         skills.restore_timers()
         threading.Thread(target=ready_greetings, daemon=True).start()
         threading.Thread(target=hologram.warm, daemon=True).start()
+        threading.Thread(target=keep_updated, args=(server,), daemon=True).start()
     if sys.platform == "darwin" and not NO_BROWSER:
         try:
             desktop.mac.make_app(ROOT, desktop._png)  # the desktop icon

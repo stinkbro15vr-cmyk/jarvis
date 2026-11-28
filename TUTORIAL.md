@@ -2,7 +2,11 @@
 
 ## 1. Update your Mac
 
-**If the update is published:** quit JARVIS on the Mac, then start it again. He updates himself when he starts. You can also say **"update yourself"** at any time. Say "what version are you" or open the `VERSION` file: it should say **9.9.2** or higher.
+**To update right now:** open the **JARVIS** folder in your Mac's home folder and double-click **Start JARVIS.command**. It closes the old JARVIS and starts the new one. (Closing his window isn't enough: he keeps running in the background.)
+
+Ask "what version are you". It should be **9.9.3** or higher.
+
+From 9.9.3 on, he also looks for updates every couple of hours by himself, and switches over when you haven't talked to him for 10 minutes.
 
 **If you use the USB instead:**
 
