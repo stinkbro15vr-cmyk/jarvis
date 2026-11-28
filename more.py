@@ -138,15 +138,31 @@ def meaning(word: str) -> str | None:
 
 # ---------------------------------------------------------------- spoken commands
 
+def wants_update(said: str) -> bool:
+    """Any way of asking JARVIS to update himself: "update", "can you auto update", "no, like you update"."""
+    if not re.search(r"\b(?:updat(?:e|es|ed|ing)|upgrade|up to date|(?:new|newest|latest) version)\b", said):
+        return False
+    # updating something else is another skill's job
+    if re.search(r"\b(?:game|website|web page|site|app|calendar|list|event|reminder|alarm|note|windows|computer|pc|mac|phone|iphone|drivers?|"
+                 r"discord|steam|minecraft|fortnite|roblox|call of duty|spotify|chrome|unity|news|me)\b", said):
+        return False
+    if re.fullmatch(r"(?:auto(?:matic(?:ally)?)? ?)?(?:updates?|upgrade)(?: now)?", said):
+        return True
+    about_him = r"\b(?:you|your ?self|jarvis|your)\b"
+    asking = r"\b(?:check|any|is there|are there|get|install|download)\b"
+    return len(said.split()) <= 14 and bool(re.search(about_him, said) or re.search(asking, said))
+
+
 def handle(text: str) -> dict | str | None:
     said = skills.clean(text)
 
     def match(pattern: str):
         return re.fullmatch(pattern, said)
 
-    if match(r"(?:check (?:for )?(?:an )?updates?|update (?:yourself|jarvis)|(?:are there|is there) (?:an|any) updates?|"
-             r"what version are you(?: on)?)"):
-        return {"update": "version" not in said, "version": "version" in said, "reply": ""}
+    if match(r"what version are you(?: on)?"):
+        return {"version": True, "reply": ""}
+    if wants_update(said):
+        return {"update": True, "reply": ""}
 
     kinds = "|".join(KINDS)
     found = (match(rf"(?:open|find|show me|pull up)(?: up)? (?:my |the )(.{{2,50}}?) ({kinds})")

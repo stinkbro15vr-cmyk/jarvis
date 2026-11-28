@@ -2,7 +2,7 @@
 
 ## 1. Update your Mac
 
-**If the update is published:** quit JARVIS on the Mac, then start it again. He updates himself when he starts. Say "what version are you" or open the `VERSION` file: it should say **9.9.0**.
+**If the update is published:** quit JARVIS on the Mac, then start it again. He updates himself when he starts. You can also say **"update yourself"** at any time. Say "what version are you" or open the `VERSION` file: it should say **9.9.2** or higher.
 
 **If you use the USB instead:**
 
