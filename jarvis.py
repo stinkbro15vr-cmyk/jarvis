@@ -50,6 +50,8 @@ import running  # noqa: E402 - what's open on this computer
 import buddy  # noqa: E402 - the little floating JARVIS
 import dictation  # noqa: E402 - voice typing
 import disk  # noqa: E402 - the disk map
+import callhelp  # noqa: E402 - what to say on a phone call
+import autojobs  # noqa: E402 - jobs he does without you
 import browsing  # noqa: E402 - websites in the browser you pick
 import dates  # noqa: E402 - holidays and calendar sums
 import extras  # noqa: E402 - conversions, routines and more
@@ -75,7 +77,7 @@ import wake  # noqa: E402 - the wake phrase listener
 
 STATIC = {"/app.css": "text/css", "/app.js": "text/javascript", "/scene.js": "text/javascript",
           "/sounds.js": "text/javascript", "/ambience.js": "text/javascript", "/guard.js": "text/javascript", "/hologram.js": "text/javascript",
-          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/diskmap.js": "text/javascript", "/dictate.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
+          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/diskmap.js": "text/javascript", "/callhelp.js": "text/javascript", "/jobs.js": "text/javascript", "/dictate.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
 BOOT = f"{time.time():.0f}"  # changes every time JARVIS starts, so the window knows to pick up new code
 VENDOR_TYPES = {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".task": "application/octet-stream"}
 VISION_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "particle-ai/particle-1:free",
@@ -1094,7 +1096,7 @@ JOINS = re.compile(r"\s*,?\s+(?:and then|and also|after that|then|and)\s+(?:also
                    r"remind me|add \S.* to |turn |take a |pull up|check my|start|mute|unmute|volume|pause|skip|full screen|show me|lock|"
                    r"record|clip|dark mode|light mode|keep)\b)")
 ONE_JOB = re.compile(r"(?:remind|add|remember|note|take a note|make a note|type|dictate|write|build|help|search|google|"
-                     r"when|whenever|if|call|make|create|what|who|why|how|where|is|are|do|does|can)\b")
+                     r"when|whenever|if|every|each|while|in the background|research|call|make|create|what|who|why|how|where|is|are|do|does|can)\b")
 
 
 def split_commands(said: str) -> list[str] | None:
@@ -1114,7 +1116,7 @@ def split_commands(said: str) -> list[str] | None:
 
 def local(text: str, browser: str | None = None) -> dict | None:
     """Everything JARVIS can do without asking the AI. None means he needs to think about it."""
-    for skill in (running, buddy, dictation, disk, memory, videos, hologram, builder, texts, schedule, phone, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
+    for skill in (running, buddy, dictation, disk, memory, videos, hologram, builder, texts, schedule, phone, callhelp, autojobs, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
         done = skill.handle(text)
         if done is not None:
             return done if isinstance(done, dict) else {"reply": done}
@@ -1196,7 +1198,7 @@ def keep_updated(server, first: float = 15 * 60) -> None:
         repo = load_settings()["UPDATE_REPO"]
         if repo in ("", "off"):
             wait = LOOK_AGAIN
-        elif time.time() - _last_talk < 600 or builder._busy.locked():
+        elif time.time() - _last_talk < 600 or builder._busy.locked() or autojobs._busy.locked():
             wait = 600  # you're using him: try again shortly
         elif updater.update(repo, log):
             _restart = True
@@ -1224,12 +1226,12 @@ def look_for_update(install: bool) -> dict:
     return {"reply": f"You're up to date, {{you}}: version {mine}."}
 
 
-def write_text(cfg: dict[str, str], instructions: str, request: str) -> str:
+def write_text(cfg: dict[str, str], instructions: str, request: str, timeout: int = 31) -> str:
     """A longer piece of writing from the AI, with its line breaks. Empty if no brain could."""
     messages = [{"role": "system", "content": instructions}, {"role": "user", "content": request}]
     for model in brains(cfg)[:3] if cfg.get("OPENROUTER_API_KEY") else []:
         try:
-            text = ask_model(cfg, model, messages, timeout=31).strip()  # over 30 keeps the line breaks
+            text = ask_model(cfg, model, messages, timeout=timeout).strip()  # over 30 keeps the line breaks
         except OpenRouterError as err:
             _resting[model] = time.time()
             log(f"{model} couldn't write ({err.status})")
@@ -1406,7 +1408,7 @@ def respond(cfg: dict[str, str], text: str) -> dict:
         said = skills.clean(text)
         if re.fullmatch(r"(?:say (?:that|it) again|repeat (?:that|it|yourself)|what did you (?:just )?say|come again|pardon)", said):
             return answer(_last_reply or "I haven't said anything yet, {you}.")
-        done = (screenuse.follow_up(text) or agent.follow_up(said) or messaging.follow_up(text) or reminders.follow_up(text) or models3d.follow_up(text)
+        done = (screenuse.follow_up(text) or agent.follow_up(said) or messaging.follow_up(text) or reminders.follow_up(text) or callhelp.follow_up(text) or autojobs.follow_up(text) or models3d.follow_up(text)
                 or disk.follow_up(text) or browsing.follow_up(text) or streaming.follow_up(text) or study.follow_up(text) or abilities.follow_up(text))
         if done:
             return answer(**done)
@@ -1528,6 +1530,8 @@ videos.write = lambda instructions, request: write_text(load_settings(), instruc
 messaging.env = read_env_file
 messaging.compose = compose_email
 messaging.rewrite = reword
+callhelp.write = lambda instructions, request: write_text(load_settings(), instructions, request)
+autojobs.write = lambda instructions, request: write_text(load_settings(), instructions, request, timeout=75)
 models3d.design = design_model
 skills.reminder_list = reminders.listed
 skills.full_screen = screenuse.full_screen
@@ -1868,6 +1872,8 @@ class Handler(BaseHTTPRequestHandler):
             elif name == "disk_clear_temp":
                 self._json(200, {"reply": disk.confirmed().replace("{you}", cfg["JARVIS_CALLS_YOU"])})
                 return
+            elif name == "job_folder":
+                autojobs.open_folder()
             elif name == "build_open":
                 self._json(200, {"panel": builder.open_folder(str(data.get("folder") or ""))})
                 return
@@ -2020,6 +2026,7 @@ def main() -> None:
         keep_my_number()
         reminders.start()
         schedule.start()
+        autojobs.start()
         phone.boot()
         buddy.port = _port
         buddy.tuck_away = screens.minimize

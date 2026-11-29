@@ -29,7 +29,7 @@ PORT = 8790
 FILES = {"/": ("index.html", "text/html"), "/phone.css": ("phone.css", "text/css"), "/phone.js": ("phone.js", "text/javascript"),
          "/manifest.json": ("manifest.json", "application/manifest+json")}
 # panels the phone draws itself; any other panel is shown on the computer instead
-ON_PHONE = {"calendar", "texts", "arcade"}
+ON_PHONE = {"calendar", "texts", "arcade", "callscript", "jobreport"}
 
 respond = None     # jarvis.py plugs these in: (cfg, text) -> reply dict
 speak = None       # (cfg, text) -> (mp3 bytes or None, problem)
@@ -117,6 +117,8 @@ def _chat(text: str) -> dict:
     out = {"reply": reply.replace("{you}", cfg.get("JARVIS_CALLS_YOU", "sir"))}
     if panel and panel.get("type") in ON_PHONE:
         out["panel"] = panel
+    elif panel and panel.get("type") == "close":  # tidying up the big screen needn't bring it to the front
+        skills.events.push({"type": "panel", "panel": panel}, keep=30)
     elif panel or result.get("morning"):
         # music, websites, holograms and the rest belong on the big screen
         skills.events.push({"type": "panel", "panel": panel} if panel else {"type": "morning", "text": reply, "card": result["morning"]}, keep=120)

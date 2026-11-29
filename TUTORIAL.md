@@ -96,7 +96,38 @@ Say **"what's taking up my storage?"**. A live map draws every folder as a block
 
 The Mac has to be on, awake, and running JARVIS.
 
-## 11. JARVIS on your iPhone
+## 11. Jobs he does without you
+
+Give him an instruction once, and he does it on his own at that time:
+
+- "Every Monday at 9, research new VR games and write me a summary."
+- "Every school night at 7, check my calendar and homework."
+- "While I'm gone, find new Lego sets." (does it right now, while you carry on)
+
+When it's done he says your report is ready and shows it. It's also saved in **Documents → JARVIS → Jobs**.
+
+- **"Show my jobs"** lists them, with **Run now** and **Delete**, and switches for what they may use.
+- **"Run it now"**, **"run job 1"**, **"delete the Lego job"**, **"show my report"**, **"read my report"**.
+
+Good to know:
+
+- The computer has to be on with JARVIS running. If it was off, he catches up when it starts, within 12 hours.
+- Jobs only **read** and write a report. They never send, delete or click anything.
+- He only reads your calendar, email or notes if the instruction mentions them. What he reads goes to the free AI
+  service that writes the report. Switch any of them off in **Show my jobs**.
+- Each run uses one of the day's free AI questions, and you can have 8 jobs.
+- Check facts before you rely on them. Sometimes the web search only gives him headlines.
+
+## 12. Help with phone calls
+
+Say **"help me call the pizza place"**. Tell him what you need, and he puts a short script on your screen.
+
+- Say the phone number, or type it, to start the call. He remembers it for next time.
+- **"Add I want extra cheese"** changes the script. **"Read the script"** reads it to you. **"I'm done"** puts it away.
+- **You do the talking.** He never speaks to the person you're calling.
+- In an emergency, call 911 yourself or shout for an adult.
+
+## 13. JARVIS on your iPhone
 
 1. On the Mac, say **"turn on phone access"**. A card shows a web address and a 6-digit passcode.
 2. If the Mac asks to allow incoming connections for Python, press **Allow**.
@@ -108,13 +139,13 @@ The Mac has to be on, awake, and running JARVIS.
 
 Only share the passcode with family. "New phone passcode" signs every phone out. It works at home only; away from home needs an extra app that a parent has to OK.
 
-## 12. Email
+## 14. Email
 
 1. Double-click **Connect Email.command**.
 2. Make an app password at `myaccount.google.com/apppasswords` (needs 2-Step Verification, so you may need a parent).
 3. Type your address and the 16 letters. Then say "check my email".
 
-## 13. Fun stuff
+## 15. Fun stuff
 
 - "Make me a Flappy Bird game" / "Build a coffee shop website"
 - "Change it so the bird is red"

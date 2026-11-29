@@ -112,6 +112,17 @@
       if (p?.type === 'calendar') jump(answer, 'Open calendar', 'calendar');
       if (p?.type === 'arcade') jump(answer, 'Open arcade', 'arcade');
       if (p?.type === 'texts') p.messages.slice(0, 8).forEach((m) => bubble(`${m.from} · ${m.at}\n${m.text}`, 'text'));
+      if (p?.type === 'callscript') {
+        const script = bubble(p.lines.join('
+
+'), 'text');
+        if (p.number) {
+          const dial = el('a', 'jump', 'Call from this phone');
+          dial.href = `tel:${p.number.replace(/[^\d+]/g, '')}`;
+          script.append(dial);
+        }
+      }
+      if (p?.type === 'jobreport') bubble(`${p.title}\n\n${p.text}`, 'text');
       if (d.elsewhere) bubble('Showing that on your computer.', 'note');
       $('feed').scrollTop = $('feed').scrollHeight;
       mode('idle');
