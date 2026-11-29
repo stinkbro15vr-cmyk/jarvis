@@ -941,13 +941,48 @@ def ring_phone(words: str) -> None:
 skills.ring_phone = ring_phone
 
 
+_server = None      # the running web server, so he can be closed
+_closing = False
+
+
+def quit_jarvis(after: float = 0) -> None:
+    """Really close: the window, the little guy and the listening. His icon starts him again."""
+    global _closing
+    if _closing or _server is None:
+        return
+    _closing = True
+
+    def run() -> None:
+        time.sleep(after)
+        log("Closing JARVIS" if not _restart else "Closing to restart")
+        buddy.stop()
+        if not _restart:  # after an update the same window carries on with the new copy
+            screens.close()
+        stuck = threading.Timer(10, os._exit, [0])  # something still busy mustn't keep him running
+        stuck.daemon = True
+        stuck.start()
+        _server.shutdown()
+    threading.Thread(target=run, daemon=True).start()
+
+
+def window_closed(wait: float = 4) -> None:
+    """His main window says it's going. If it doesn't come straight back (a reload does), you closed him."""
+    def run() -> None:
+        time.sleep(wait)
+        if os.name == "nt" and not pc_control.DRY_RUN:
+            gone = screens.TITLE not in screens.windows()
+        else:
+            gone = not skills.events.app_connected()
+        if gone:
+            quit_jarvis()
+    threading.Thread(target=run, daemon=True).start()
+
+
 def arrange(mode: str) -> None:
     """Change how the window sits on the screens, and remember it."""
     def run() -> None:
         if mode == "minimize":
             screens.minimize()
-        elif mode == "close":
-            screens.close()
         elif mode == "show":
             screens.raise_window()
         else:
@@ -1402,6 +1437,8 @@ def respond(cfg: dict[str, str], text: str) -> dict:
         _last_reply = reply
         log(f"JARVIS: {reply}")
         memory.record(text, reply)
+        if extra.get("effect") == "off":
+            quit_jarvis(7)
         return {"reply": reply, **extra}
 
     try:
@@ -1787,11 +1824,7 @@ class Handler(BaseHTTPRequestHandler):
                 log(f"Not answered, it sounded like background talk: {text[:90]}")
                 self._json(200, {"ignored": True})
                 return
-            result = respond(cfg, text)
-            self._json(200, result)
-            if result.get("effect") == "off":
-                # leave time for the goodbye to be spoken
-                threading.Timer(8, self.server.shutdown).start()
+            self._json(200, respond(cfg, text))
             return
 
         if path == "/api/tts":
@@ -1841,7 +1874,11 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/action":
             name = str(data.get("action") or "")
-            if name == "window" and data.get("mode") in ("one", "all", "window", "minimize", "close"):
+            if name == "buddy_quit" or (name == "window" and data.get("mode") == "close"):
+                quit_jarvis(0.3)  # long enough for this answer to arrive
+            elif name == "window_closed":
+                window_closed()
+            elif name == "window" and data.get("mode") in ("one", "all", "window", "minimize"):
                 arrange(data["mode"])
             elif name == "dial":
                 features.dial(str(data.get("name") or ""))
@@ -1972,7 +2009,7 @@ def log_to_file() -> None:
 
 
 def main() -> None:
-    global _port, _listener, _clapper
+    global _port, _listener, _clapper, _server
     background = "--background" in sys.argv
     if background:
         log_to_file()
@@ -2003,6 +2040,7 @@ def main() -> None:
         print(f"\n  Couldn't find a free port near {port}. Close other apps or set PORT in .env.\n")
         sys.exit(1)
     _port = server.server_address[1]
+    _server = server
 
     print("\n  ==================================================")
     print("    J.A.R.V.I.S. is online")

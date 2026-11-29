@@ -113,7 +113,7 @@ $ui.Guy.Add_MouseLeftButtonDown({
     if ([Math]::Abs($window.Left - $x) + [Math]::Abs($window.Top - $y) -lt 4) { $single.Start() }
 })
 $menu = New-Object Windows.Controls.ContextMenu
-foreach ($item in @(@('Talk', 'buddy_talk'), @('Open JARVIS', 'buddy_open'), @('Hide him', 'buddy_hide'))) {
+foreach ($item in @(@('Talk', 'buddy_talk'), @('Open JARVIS', 'buddy_open'), @('Hide him', 'buddy_hide'), @('Close JARVIS', 'buddy_quit'))) {
     $m = New-Object Windows.Controls.MenuItem; $m.Header = $item[0]; $m.Tag = $item[1]
     $m.Add_Click({ param($s, $e) Send-Action $s.Tag })
     [void]$menu.Items.Add($m)

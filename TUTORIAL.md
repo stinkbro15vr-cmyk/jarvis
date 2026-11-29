@@ -44,6 +44,10 @@ Say: **"my first name is …"** followed by your name. He uses it when he answer
 - Say **"hey Jarvis"** once. After he answers, he keeps listening for about 5 seconds, so just carry on talking.
 - If you stay quiet, he stops. Say his name again to start over.
 
+**Closing him:** press **×**, say **"close Jarvis"**, or right-click the little guy and pick **Close JARVIS**.
+He stops listening, and reminders and jobs wait until he's open again. **−** only puts him out of the way.
+Double-click the **JARVIS** icon to open him.
+
 ## 6. The little guy
 
 | Do this | What happens |

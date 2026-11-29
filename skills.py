@@ -602,8 +602,12 @@ def handle(text: str) -> str | dict | None:
         return {"reply": "Standing by, {you}.", "effect": "sleep"}
     if match(r"stop|stop talking|be quiet|quiet|shut up|never ?mind|cancel"):
         return {"reply": "Of course.", "effect": "quiet"}
-    if match(r"(?:shut (?:yourself )?down|turn yourself off|power down jarvis|exit jarvis)(?: jarvis)?"):
-        return {"reply": "Shutting down. Goodbye, {you}.", "effect": "off"}
+    # (on the whole sentence too, because tidying it up drops a "jarvis" at the end)
+    if match(r"(?:shut (?:yourself )?down|turn yourself off|power (?:yourself )?down|(?:close|quit) yourself|close the app)"
+             r"(?: completely| fully| all the way)?") or re.fullmatch(
+            r"(?:(?:hey|ok|okay) )?(?:jarvis )?(?:(?:can|could|will) you )?(?:please )?(?:close|quit|exit|kill|turn off|shut down|"
+            r"shut off|power down) (?:the )?jarvis(?: app)?(?: completely| fully| all the way)?(?: now)?(?: please)?", full):
+        return {"reply": "Closing now. Open the JARVIS icon when you want me. Goodbye, {you}.", "effect": "off"}
 
     if match(r"good (?:morning|afternoon|evening)|brief me|(?:give me )?(?:my |the )?(?:daily )?briefing|what'?s my day(?: like)?"):
         hour = time.localtime().tm_hour

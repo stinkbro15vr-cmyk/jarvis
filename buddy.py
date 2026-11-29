@@ -43,7 +43,18 @@ def running() -> bool:
     return _process is not None and _process.poll() is None
 
 
+_stopped = False  # JARVIS is closing: he doesn't come back out
+
+
+def stop() -> None:
+    global _stopped
+    _stopped = True
+    hide()
+
+
 def show() -> bool:
+    if _stopped:
+        return False
     if pc_control.DRY_RUN:
         pc_control._log("(would show the little guy)")
         return True

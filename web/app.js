@@ -537,7 +537,7 @@ async function deliver(data, handsFree, wasAsleep = true, spoken = false) {
   const finished = await speak(reply);
   if (!finished) return; // you interrupted him, so the new request takes over
   if (window.dictating) return; // the microphone belongs to voice typing now
-  if (data.effect === 'sleep') { Sfx.play('sleep'); goToSleep(); } else if (data.effect === 'off') goToSleep('JARVIS is switched off');
+  if (data.effect === 'sleep') { Sfx.play('sleep'); goToSleep(); } else if (data.effect === 'off') { goToSleep('JARVIS is switched off'); setTimeout(() => window.close(), 7000); }
   // if he asked you something, he waits for your answer without needing his name again
   else if (!data.error) {
     // when you've been talking to him, he stays listening for a few seconds so you can just carry on without his
@@ -997,7 +997,18 @@ for (const b of document.querySelectorAll('.chips button')) {
 
 // ---------------------------------------------------------------- controls
 for (const b of document.querySelectorAll('[data-win]')) {
-  b.addEventListener('click', (e) => { e.stopPropagation(); b.blur(); Panels.action({ action: 'window', mode: b.dataset.win }); });
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    b.blur();
+    Panels.action({ action: 'window', mode: b.dataset.win });
+    if (b.dataset.win === 'close') setTimeout(() => window.close(), 600);
+  });
+}
+// closing the main window any other way (Alt+F4, the taskbar) closes him too; a reload comes straight back
+const page = new URLSearchParams(location.search);
+if (page.get('app') === '1' && !page.get('view') && !page.get('pop')) {
+  addEventListener('pagehide', () => navigator.sendBeacon('/api/action',
+    new Blob([JSON.stringify({ action: 'window_closed' })], { type: 'application/json' })));
 }
 // sparks fly where you click, and the panels lean toward the mouse
 document.addEventListener('pointerdown', (e) => {
