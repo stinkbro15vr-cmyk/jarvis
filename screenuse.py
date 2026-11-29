@@ -26,6 +26,7 @@ from pathlib import Path
 import pc_control
 import screens
 import skills
+import uia
 
 see = None  # jarvis.py supplies the picture reader: (instructions, question, base64 jpeg) -> the AI's words
 say = None  # jarvis.py supplies a way to speak later: (words) -> None
@@ -325,12 +326,34 @@ public class JarvisRing : Form {
     using (Pen glow = new Pen(Color.FromArgb(40, 140, 210), 9)) e.Graphics.DrawEllipse(glow, 8, 8, 79, 79);
     using (Pen pen = new Pen(Color.FromArgb(120, 230, 255), 4)) e.Graphics.DrawEllipse(pen, 8, 8, 79, 79); }
 }
+public class JarvisArrow : Form {
+  protected override bool ShowWithoutActivation { get { return true; } }
+  protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80 | 0x8 | 0x20 | 0x80000; return p; } }
+  System.Windows.Forms.Timer bob = new System.Windows.Forms.Timer(); int homeX, homeY, dx = 1, dy = 1; double phase;
+  public JarvisArrow() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+    DoubleBuffered = true; BackColor = Color.FromArgb(2, 6, 10); TransparencyKey = BackColor; Width = 180; Height = 180;
+    bob.Interval = 30; bob.Tick += (s, e) => { phase += 0.22; int off = (int)(9 + 9 * Math.Sin(phase)); Left = homeX + dx * off; Top = homeY + dy * off; }; }
+  public void Point_(int x, int y, Rectangle screen) {
+    dx = x + 210 > screen.Right ? -1 : 1; dy = y + 210 > screen.Bottom ? -1 : 1;
+    homeX = dx > 0 ? x + 4 : x - Width - 4; homeY = dy > 0 ? y + 4 : y - Height - 4; Left = homeX; Top = homeY; phase = 0; Show(); Invalidate(); bob.Start(); }
+  public void Away() { bob.Stop(); Hide(); }
+  protected override void OnPaint(PaintEventArgs e) {
+    double[,] shape = { {0,0}, {70,36}, {52,13}, {196,13}, {196,-13}, {52,-13}, {70,-36} };
+    PointF[] points = new PointF[7];
+    for (int i = 0; i < 7; i++) { float px = (float)(8 + (shape[i,0] - shape[i,1]) * 0.7071), py = (float)(8 + (shape[i,0] + shape[i,1]) * 0.7071);
+      points[i] = new PointF(dx > 0 ? px : Width - px, dy > 0 ? py : Height - py); }
+    using (Pen edge = new Pen(Color.FromArgb(10, 60, 96), 9)) { edge.LineJoin = System.Drawing.Drawing2D.LineJoin.Round; e.Graphics.DrawPolygon(edge, points); }
+    using (Brush fill = new SolidBrush(Color.FromArgb(120, 230, 255))) e.Graphics.FillPolygon(fill, points);
+  }
+}
 public class JarvisBar : Form {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   protected override bool ShowWithoutActivation { get { return true; } }
   protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80 | 0x8; return p; } }
   Label words; JarvisRing ring = new JarvisRing(); System.Windows.Forms.Timer hideRing = new System.Windows.Forms.Timer();
+  JarvisArrow arrow = new JarvisArrow(); Rectangle area;
   public JarvisBar(Rectangle screen) {
+    area = screen;
     FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
     BackColor = Color.FromArgb(4, 22, 38); Width = 520; Height = 46; Opacity = 0.95;
     Left = screen.X + (screen.Width - Width) / 2; Top = screen.Y + screen.Height - Height - 70;
@@ -350,7 +373,8 @@ public class JarvisBar : Form {
   }
   void Obey(string line) {
     if (line.StartsWith("SAY ")) { words.Text = line.Substring(4); if (!Visible) Show(); }
-    else if (line == "HIDE") { Hide(); ring.Hide(); }
+    else if (line == "HIDE") { Hide(); ring.Hide(); arrow.Away(); }
+    else if (line.StartsWith("ARROW ")) { string[] q = line.Split(' '); arrow.Point_(int.Parse(q[1]), int.Parse(q[2]), area); }
     else if (line == "SHOW") { Show(); }
     else if (line.StartsWith("RING ")) { string[] p = line.Split(' '); ring.Left = int.Parse(p[1]) - 48; ring.Top = int.Parse(p[2]) - 48;
       ring.Show(); ring.Refresh(); hideRing.Stop(); hideRing.Start(); }
@@ -456,6 +480,9 @@ def read_answer(words: str) -> dict | None:
 
 
 def locate(wanted: str) -> dict | None:
+    named = uia.find(wanted)  # by its name first: quick, exact, and nothing leaves the computer
+    if named:
+        return {**named, "named": True, "box": front_screen()}
     shot = grab()
     if blank(shot):
         return {"blank": True}
@@ -555,11 +582,13 @@ def start(wanted: str, twice: bool = False, only_point: bool = False) -> dict:
         return {"reply": mine}
     move(found["x"], found["y"])
     if only_point:
-        show_spot(found["x"], found["y"], found["box"], f"Here: {found['label']}", lambda: None, 4, bar)
-        return {"reply": f"That's {the(found['label'])}, where the pointer is, {{you}}."}
-    show_spot(found["x"], found["y"], found["box"], f"Clicking {the(found['label'])}", cancel, WAIT + 2, bar)
+        show_spot(found["x"], found["y"], found["box"], f"Here: {found['label']}", lambda: None, 6, bar)
+        bar.send(f"ARROW {found['x']} {found['y']}")
+        return {"reply": f"That's {the(found['label'])}, where the arrow is, {{you}}."}
+    wait = 1.4 if found.get("named") else WAIT  # a thing found by name is certain, so there's less to check
+    show_spot(found["x"], found["y"], found["box"], f"Clicking {the(found['label'])}", cancel, wait + 2, bar)
     job = {"x": found["x"], "y": found["y"], "twice": twice, "label": found["label"]}
-    job["timer"] = threading.Timer(WAIT, _go, [job])
+    job["timer"] = threading.Timer(wait, _go, [job])
     job["timer"].daemon = True
     with _lock:
         _job = job
@@ -761,11 +790,16 @@ LOOKING = re.compile(r"(?:see|look(?: at)?|read|describe|explain|tell me(?: abou
                      r"(?:show me|check|watch) (?:what|this|that|it|everything|whats)\b).*")
 
 
+ON_SCREEN = r"(?:button|icon|menu|tab|link|checkbox|search bar|text box)"  # words that can only mean something on screen
+
+
 def handle(text: str) -> dict | None:
     said = skills.clean(text)
     found = (re.fullmatch(r"(?:point (?:at|to)|show me where|where(?:'s| is| are)) (?:the |my )?(?P<what>.{2,60}?)(?: is| are)?"
                           r"(?: on (?:my|the|this) screen)", said)
-             or re.fullmatch(r"point (?:at|to) (?:the |my )?(?P<what>.{2,60})", said))
+             or re.fullmatch(r"point (?:at|to) (?:the |my )?(?P<what>.{2,60})", said)
+             or re.fullmatch(rf"(?:show me|where(?:'s| is)) (?!how\b)(?:where )?(?:the |my )?(?P<what>.{{1,50}}? {ON_SCREEN})(?: is)?", said)
+             or re.fullmatch(rf"show me how to (?:find|get to|open) (?:the |my )?(?P<what>.{{1,50}}? {ON_SCREEN})", said))
     if found:
         return start(found.group("what"), only_point=True)
     found = (re.fullmatch(r"(?:use (?:my|the) (?:screen|computer|mouse)(?: and| to)? )?(?P<twice>double[ -])?click(?: on)? "

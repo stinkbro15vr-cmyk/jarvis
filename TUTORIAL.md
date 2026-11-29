@@ -61,12 +61,32 @@ Say: **"my first name is …"** followed by your name. He uses it when he answer
 - "Is Call of Duty open?" / "What's open on my computer?"
 - "Open Spotify" / "Close Chrome"
 - "Take control of my computer and find a funny cat video on YouTube"
-- "Click the play button"
+- "Click the play button" or "Click Don't save"
+- "Where's the bold button?" draws a big arrow at it
 - "Stop" ends whatever he's doing.
 
 He always leaves buying, deleting and passwords to you, and asks before sending anything.
 
-## 8. Texts and your calendar
+## 8. Voice typing
+
+1. Say **"Jarvis, start typing"**.
+2. Click where you want the words (a document, a search box, a chat).
+3. Talk. A red badge shows while it's on.
+
+| Say | What happens |
+|---|---|
+| "comma", "question mark", "period" | Types the mark |
+| "new line" / "new paragraph" | Starts a new line |
+| "delete that" | Removes the last thing you said |
+| "press enter" or "send it" | Presses Enter |
+| "click Save" / "close Notepad" | Does it |
+| "stop typing" | Turns it off (it also stops after 3 quiet minutes) |
+
+## 9. What's filling up your computer
+
+Say **"what's taking up my storage?"**. A live map draws every folder as a block: the bigger the block, the more room it takes. Click a block to look inside, or **Open folder** to see it. **"Clear my temp files"** deletes old temporary files, only after you say yes. Nothing else is ever deleted.
+
+## 10. Texts and your calendar
 
 - "Add practice to my calendar Saturday from 3 to 5"
 - "What's on my calendar this week?"
@@ -76,7 +96,7 @@ He always leaves buying, deleting and passwords to you, and asks before sending 
 
 The Mac has to be on, awake, and running JARVIS.
 
-## 9. JARVIS on your iPhone
+## 11. JARVIS on your iPhone
 
 1. On the Mac, say **"turn on phone access"**. A card shows a web address and a 6-digit passcode.
 2. If the Mac asks to allow incoming connections for Python, press **Allow**.
@@ -88,13 +108,13 @@ The Mac has to be on, awake, and running JARVIS.
 
 Only share the passcode with family. "New phone passcode" signs every phone out. It works at home only; away from home needs an extra app that a parent has to OK.
 
-## 10. Email
+## 12. Email
 
 1. Double-click **Connect Email.command**.
 2. Make an app password at `myaccount.google.com/apppasswords` (needs 2-Step Verification, so you may need a parent).
 3. Type your address and the 16 letters. Then say "check my email".
 
-## 11. Fun stuff
+## 13. Fun stuff
 
 - "Make me a Flappy Bird game" / "Build a coffee shop website"
 - "Change it so the bird is red"

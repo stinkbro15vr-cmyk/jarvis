@@ -33,7 +33,7 @@
   const modes = flyout('Modes', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
     ['homework mode', 'workout mode', 'chill mode', 'gaming mode'].map(find));
   const tools = flyout('Tools', 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
-    [document.getElementById('screenBtn'), find('system status'), find("what's on my screen"), find('pull up sounds')]);
+    [document.getElementById('screenBtn'), find('system status'), find("what's on my screen"), find('show my disk map'), find('start typing'), find('pull up sounds')]);
   const mic = el('button', 'mic');
   mic.type = 'button';
   mic.setAttribute('aria-label', 'Talk to JARVIS');

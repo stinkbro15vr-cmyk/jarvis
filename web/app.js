@@ -456,6 +456,7 @@ const FOLLOW_MS = 5500; // how long he waits for you to carry on after he's fini
 let followWait = 0;
 let autoFollow = false; // he started listening by himself (not after a question), so background talk is filtered
 async function applyEffect(effect) {
+  if (effect === 'dictate_on' || effect === 'dictate_off') Dictate.set(effect === 'dictate_on');
   if (effect?.startsWith('music_')) Panels.music(effect.slice(6));
   if (effect === 'printed') { Sfx.play('scan'); flash(); Panels.show({ type: 'close', kind: 'model' }); }
   if (effect === 'dashboard' || effect === 'clean') { wakeUp(); setLayout(effect === 'clean'); }
@@ -535,6 +536,7 @@ async function deliver(data, handsFree, wasAsleep = true, spoken = false) {
   if (data.effect === 'quiet') { setState('idle'); return; }
   const finished = await speak(reply);
   if (!finished) return; // you interrupted him, so the new request takes over
+  if (window.dictating) return; // the microphone belongs to voice typing now
   if (data.effect === 'sleep') { Sfx.play('sleep'); goToSleep(); } else if (data.effect === 'off') goToSleep('JARVIS is switched off');
   // if he asked you something, he waits for your answer without needing his name again
   else if (!data.error) {
@@ -552,6 +554,7 @@ async function deliver(data, handsFree, wasAsleep = true, spoken = false) {
 }
 async function send(text, handsFree = false, spoken = false) {
   text = text.trim();
+  if (text && spoken && window.dictating) { Dictate.take(text); return; } // voice typing: not for him
   if (!text || busy) return;
   busy = true;
   lastSent = Date.now();
@@ -898,6 +901,7 @@ async function update() {
     if (d.boot && window.bootSeen && d.boot !== window.bootSeen) window.freshCode = true;
     window.bootSeen = window.bootSeen || d.boot;
     window.buddyOn = !!d.buddy;
+    window.Dictate?.set(!!d.dictating);
     if (window.freshCode && state === 'idle' && !busy && !window.songPlaying && !document.querySelector('.pop, .wake-screen, .holo-open')
         && !document.body.classList.contains('holo-open') && performance.now() - (window.lastTouch || 0) > 20000) location.reload();
     const s = d.system;

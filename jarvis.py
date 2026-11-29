@@ -48,6 +48,8 @@ import schedule  # noqa: E402 - the calendar, and answering texts while you're b
 import phone  # noqa: E402 - JARVIS on your phone
 import running  # noqa: E402 - what's open on this computer
 import buddy  # noqa: E402 - the little floating JARVIS
+import dictation  # noqa: E402 - voice typing
+import disk  # noqa: E402 - the disk map
 import browsing  # noqa: E402 - websites in the browser you pick
 import dates  # noqa: E402 - holidays and calendar sums
 import extras  # noqa: E402 - conversions, routines and more
@@ -73,7 +75,7 @@ import wake  # noqa: E402 - the wake phrase listener
 
 STATIC = {"/app.css": "text/css", "/app.js": "text/javascript", "/scene.js": "text/javascript",
           "/sounds.js": "text/javascript", "/ambience.js": "text/javascript", "/guard.js": "text/javascript", "/hologram.js": "text/javascript",
-          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
+          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/diskmap.js": "text/javascript", "/dictate.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
 BOOT = f"{time.time():.0f}"  # changes every time JARVIS starts, so the window knows to pick up new code
 VENDOR_TYPES = {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".task": "application/octet-stream"}
 VISION_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "particle-ai/particle-1:free",
@@ -1112,7 +1114,7 @@ def split_commands(said: str) -> list[str] | None:
 
 def local(text: str, browser: str | None = None) -> dict | None:
     """Everything JARVIS can do without asking the AI. None means he needs to think about it."""
-    for skill in (running, buddy, memory, videos, hologram, builder, texts, schedule, phone, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
+    for skill in (running, buddy, dictation, disk, memory, videos, hologram, builder, texts, schedule, phone, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
         done = skill.handle(text)
         if done is not None:
             return done if isinstance(done, dict) else {"reply": done}
@@ -1405,7 +1407,7 @@ def respond(cfg: dict[str, str], text: str) -> dict:
         if re.fullmatch(r"(?:say (?:that|it) again|repeat (?:that|it|yourself)|what did you (?:just )?say|come again|pardon)", said):
             return answer(_last_reply or "I haven't said anything yet, {you}.")
         done = (screenuse.follow_up(text) or agent.follow_up(said) or messaging.follow_up(text) or reminders.follow_up(text) or models3d.follow_up(text)
-                or browsing.follow_up(text) or streaming.follow_up(text) or study.follow_up(text) or abilities.follow_up(text))
+                or disk.follow_up(text) or browsing.follow_up(text) or streaming.follow_up(text) or study.follow_up(text) or abilities.follow_up(text))
         if done:
             return answer(**done)
         taught = extras.teach(said)
@@ -1713,6 +1715,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(found).encode("utf-8"), "application/json")
             else:
                 self._json(404, {"error": "gone"})
+        elif path == "/api/disk":
+            if self.headers.get("X-Jarvis") != "1":  # names of your folders: only for his own page
+                self._json(403, {"error": "not allowed"})
+            else:
+                query = urllib.parse.parse_qs(self.path.partition("?")[2])
+                self._json(200, disk.view(query.get("at", [""])[0][:600]))
         elif path == "/api/greetings":
             self._json(200, {"lines": ready_lines()})
         elif path in STATIC:
@@ -1728,7 +1736,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/buddy":
                 self._json(200, buddy.state())
             elif path == "/api/state":
-                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "agenda": schedule.agenda(), "you": load_settings()["JARVIS_CALLS_YOU"], "wake": bool(_listener and _listener.ready),
+                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "dictating": dictation.active(), "agenda": schedule.agenda(), "you": load_settings()["JARVIS_CALLS_YOU"], "wake": bool(_listener and _listener.ready),
                                  "clap": bool(skills.load()["clap"]), "native_wake": os.name == "nt",
                                  "screens": skills.load().get("screens", "one"),
                                  "protocols": [p["say"] for p in load_protocols()]})
@@ -1804,6 +1812,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(502, {"error": problem})
             return
 
+        if path == "/api/dictate":  # voice typing: the words go to your window, and aren't logged
+            global _last_talk
+            _last_talk = time.time()
+            done = dictation.take(text)
+            for key in ("reply", "note"):
+                if done.get(key):
+                    done[key] = done[key].replace("{you}", cfg["JARVIS_CALLS_YOU"])
+            self._json(200, done)
+            return
+
         if path == "/api/listen":
             self._json(200, transcribe(cfg, str(data.get("audio") or "")))
             return
@@ -1843,6 +1861,13 @@ class Handler(BaseHTTPRequestHandler):
                 show_screen()
             elif name == "buddy_hide":
                 buddy.dismissed()
+            elif name == "disk_scan":
+                disk.start(again=True)
+            elif name == "disk_open":
+                disk.show_in_folder(str(data.get("at") or "")[:600])
+            elif name == "disk_clear_temp":
+                self._json(200, {"reply": disk.confirmed().replace("{you}", cfg["JARVIS_CALLS_YOU"])})
+                return
             elif name == "build_open":
                 self._json(200, {"panel": builder.open_folder(str(data.get("folder") or ""))})
                 return

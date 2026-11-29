@@ -42,7 +42,7 @@ window.Glance = (() => {
   // one-tap ideas
   const ideas = el('div', 'g-ideas');
   for (const [label, say] of [['Brief me', 'brief me'], ['My week', 'what\'s on my calendar this week'], ['Make me a game', 'make me a snake game'],
-    ['Play music', 'play blinding lights'], ['My arcade', 'show my arcade'], ['What can you do?', 'what can you do']]) {
+    ['Play music', 'play blinding lights'], ['Voice type', 'start typing'], ['My storage', 'show my disk map'], ['My arcade', 'show my arcade']]) {
     const b = el('button', '', label);
     b.type = 'button';
     b.addEventListener('click', () => { Sfx.play('click'); send(say); });

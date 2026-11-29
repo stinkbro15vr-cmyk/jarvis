@@ -198,6 +198,16 @@ const Hear = (() => {
       failures = drops = 0;
       lastResult = Date.now();
       const latest = e.results[e.results.length - 1][0].transcript.trim();
+      if (window.dictating) { // voice typing: every finished sentence is typed, with no name needed
+        let sofar = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const words = e.results[i][0].transcript.trim();
+          if (state === 'speaking' || !words) continue;
+          if (e.results[i].isFinal) Dictate.take(words); else sofar += ` ${words}`;
+        }
+        if (sofar) Dictate.hearing(sofar.trim().slice(-80));
+        return;
+      }
       show(`Heard: ${latest.slice(-70)}`);
       report('words are arriving from the microphone', 'words');
       if (command(latest) !== null) { report('heard my name', 'name'); nameAt = nameAt || Date.now(); }
@@ -287,6 +297,7 @@ const Hear = (() => {
       .then((r) => r.json()).then((d) => { if (d.on === false) notes(false); }).catch(() => {});
   }
   function heard(text, during) {
+    if (window.dictating) { if (during !== 'speaking' && state !== 'speaking') Dictate.take(text); return; }
     show(`Heard: ${text.slice(-70)}`);
     report('backup ears heard words', 'words');
     if (Date.now() < expectUntil && command(text) === null && !echo(text)) { text = `jarvis ${text}`; autoFollow = true; } // said just after his name
