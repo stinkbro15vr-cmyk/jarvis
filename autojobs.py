@@ -29,6 +29,7 @@ import skills
 import websearch
 
 write = None  # jarvis.py supplies the AI writer: (instructions, request) -> text
+wait_for_game = None  # jarvis.py: hold on while a game is being played
 FOLDER = Path.home() / "Documents" / "JARVIS" / "Jobs"
 MOST = 8  # jobs at once: every run uses one of the day's free AI questions
 LATE = 12 * 3600  # if the computer was off at the time, he still does it up to this much later
@@ -303,6 +304,8 @@ def _run(what: str, number: int | None = None) -> None:
         if job:
             job.update(tries=0, retry=0)
             skills.save(data)
+        if wait_for_game:
+            wait_for_game()  # it's saved already; the news can wait until the game is over
         _tell(report)
         return
     if job and job.get("tries", 0) < 2:

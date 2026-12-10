@@ -70,6 +70,7 @@ def summon() -> bool:
 # ---- coming and going by himself
 AWAY_AFTER = 2.5      # seconds off the big screen before he appears, so a quick glance elsewhere doesn't count
 big_in_front = None   # jarvis.py (Windows): is the big screen the window in front right now?
+game_on = None        # jarvis.py: is a game in front? Then he only comes out while JARVIS is talking
 _seen = {"focus": False, "at": 0.0}  # what the screen itself reports (the only way to tell on a Mac)
 
 
@@ -95,6 +96,11 @@ def tick(away_since: float | None, now: float) -> float | None:
             hide()
         return None
     since = away_since or now
+    if game_on and game_on():
+        busy = _now["mood"] != "idle" or now * 1000 - _now["said"] < 8000
+        if running() and not busy:
+            hide()  # straight back out of the game's way
+        return since
     if not running() and now - since >= AWAY_AFTER and wanted():
         show()
     elif running() and not wanted():

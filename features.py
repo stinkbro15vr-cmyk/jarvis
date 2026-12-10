@@ -580,8 +580,9 @@ def handle(text: str) -> dict | None:
              r"(?:go|get) (?:big|full size|normal)(?: again)?|hide your face|(?:big|full) mode"):
         return {"reply": "Back to full size, {you}.", "effect": "maxi"}
 
-    if match(r"(?:show|open|pull up|bring up|bring back)(?: me)?(?: the| my)? (?:dash ?board|panels|full screen view)|dash ?board(?: mode)?"):
-        return {"reply": "Dashboard up, {you}.", "effect": "dashboard"}
+    if match(r"(?:show|open|pull up|bring up|bring back|switch to|go to)(?: me)?(?: the| my)? (?:dash ?board|panels|full screen view|command (?:center|centre))|"
+             r"(?:dash ?board|command (?:center|centre))(?: mode)?"):
+        return {"reply": "Command center up, {you}.", "effect": "dashboard"}
     if match(r"(?:clean|simple|minimal|focus screen) (?:mode|screen|view)|(?:hide|close)(?: the| my)? (?:dash ?board|panels)|"
              r"(?:clean up|declutter)(?: the| my| your)? (?:screen|view)|(?:make it )?less clutter(?:ed)?"):
         return {"reply": "Clearing the screen, {you}.", "effect": "clean"}

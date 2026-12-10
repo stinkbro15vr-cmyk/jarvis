@@ -218,6 +218,9 @@ def _get(url: str) -> bytes:
         return response.read(2_000_000)
 
 
+_misses: dict[str, int] = {}  # failures in a row, so a struggling service is asked less and less often
+
+
 def _cached(key: str, age: float, fetch):
     found = _cache.get(key)
     if found and time.time() - found[0] < age:
@@ -225,9 +228,14 @@ def _cached(key: str, age: float, fetch):
     try:
         value = fetch()
     except Exception as err:  # noqa: BLE001 - weather and news are extras, never crash for them
-        pc_control._log(f"Couldn't update {key.split(':')[0]}: {err!r}")
-        _cache[key] = (time.time() - age + 60, found[1] if found else None)  # try again in a minute
+        misses = _misses.get(key, 0) + 1
+        _misses[key] = misses
+        if misses <= 2 or misses % 10 == 0:
+            pc_control._log(f"Couldn't update {key.split(':')[0]}: {err!r}")
+        wait = min(1800, 60 * 2 ** (misses - 1))  # a minute, then two, four... never more than half an hour
+        _cache[key] = (time.time() - age + wait, found[1] if found else None)
         return found[1] if found else None
+    _misses.pop(key, None)
     _cache[key] = (time.time(), value)
     return value
 

@@ -48,7 +48,7 @@
     return b;
   };
   const skillsButton = extra('What I can do', 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.500-.5z', () => send('what can you do'));
-  const layoutButton = extra('Dashboard', 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', () => setLayout(!document.body.classList.contains('clean')));
+  const layoutButton = extra('Command center', 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', () => setLayout(!document.body.classList.contains('clean')));
   find('open holo desktop')?.classList.add('keep');
   find('go to sleep')?.classList.add('keep');
   bar.replaceChildren(...[find('brief me'), find('pull up talk'), skillsButton, find('open holo desktop'), find('check my email'), sep(), mic, sep(),
@@ -57,7 +57,7 @@
   function setLayout(clean) {
     document.body.classList.toggle('clean', clean);
     localStorage.setItem('jarvis.layout', clean ? 'clean' : 'full');
-    layoutButton.querySelector('span').textContent = clean ? 'Dashboard' : 'Clean screen';
+    layoutButton.querySelector('span').textContent = clean ? 'Command center' : 'Clean screen';
     dispatchEvent(new Event('resize'));
   }
   window.setLayout = setLayout;

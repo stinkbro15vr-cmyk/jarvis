@@ -20,8 +20,8 @@
   {
     "say": "gaming mode",
     "effect": "boot",
-    "reply": "Gaming mode engaged, {you}. Bringing up Steam and Discord.",
-    "commands": ["open steam", "open discord"]
+    "reply": "Gaming mode engaged, {you}. Bringing up Steam and Discord, and I'll keep quiet unless you say my name.",
+    "commands": ["game mode on", "open steam", "open discord"]
   },
   {
     "say": "stream mode",

@@ -48,6 +48,20 @@ Say: **"my first name is …"** followed by your name. He uses it when he answer
 He stops listening, and reminders and jobs wait until he's open again. **−** only puts him out of the way.
 Double-click the **JARVIS** icon to open him.
 
+**Making him be quiet:** say **"shut up"**, **"not you"** or **"nobody was talking"** and he stops at once, without
+answering. **"Go away"** or **"leave me alone"** sends him back to sleep.
+
+**Game mode (automatic):** when a game is on, he notices by himself. Claps don't wake him (gunshots sound like claps),
+he doesn't keep listening after he answers, the little guy only shows up while he's talking, and job reports wait
+until you're done. Saying **"Jarvis, ..."** still works. **"Game mode on"** forces it for 3 hours, **"game mode off"**
+stops it, and **"game mode auto"** goes back to normal.
+
+**Your computer:** **"restart my computer"**, **"shut down my computer"** and **"sign me out"** ask first, then count
+down from 15 (say **"cancel"** to stop). **"Put my computer to sleep"** happens straight away.
+
+**The command center:** his main screen now shows live gauges, his status, your tasks, ideas to try and the whole
+conversation, around the core. Say **"clean screen"** for the simple look, or **"command center"** to bring it back.
+
 ## 6. The little guy
 
 | Do this | What happens |

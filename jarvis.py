@@ -52,6 +52,9 @@ import dictation  # noqa: E402 - voice typing
 import disk  # noqa: E402 - the disk map
 import callhelp  # noqa: E402 - what to say on a phone call
 import autojobs  # noqa: E402 - jobs he does without you
+import gamemode  # noqa: E402 - keeping out of the way while you play
+import manners  # noqa: E402 - shut up, not you, go to sleep
+import power  # noqa: E402 - restart, shut down and sleep the computer
 import browsing  # noqa: E402 - websites in the browser you pick
 import dates  # noqa: E402 - holidays and calendar sums
 import extras  # noqa: E402 - conversions, routines and more
@@ -77,7 +80,7 @@ import wake  # noqa: E402 - the wake phrase listener
 
 STATIC = {"/app.css": "text/css", "/app.js": "text/javascript", "/scene.js": "text/javascript",
           "/sounds.js": "text/javascript", "/ambience.js": "text/javascript", "/guard.js": "text/javascript", "/hologram.js": "text/javascript",
-          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/diskmap.js": "text/javascript", "/callhelp.js": "text/javascript", "/jobs.js": "text/javascript", "/dictate.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
+          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/diskmap.js": "text/javascript", "/callhelp.js": "text/javascript", "/jobs.js": "text/javascript", "/command.js": "text/javascript", "/command.css": "text/css", "/dictate.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
 BOOT = f"{time.time():.0f}"  # changes every time JARVIS starts, so the window knows to pick up new code
 VENDOR_TYPES = {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".task": "application/octet-stream"}
 VISION_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "particle-ai/particle-1:free",
@@ -108,7 +111,7 @@ DEFAULTS = {
     "OPENROUTER_MODEL": "nvidia/nemotron-3.5-lightning:free",  # the brain, free on OpenRouter
     # Tried in order when the main brain is busy or gone
     "OPENROUTER_BACKUP_MODELS": "google/gemma-4-31b-it:free,inclusionai/ling-3.2-flash:free,"
-                                "google/gemma-4-26b-a4b-it:free,recursive/flint-v1.0:free",
+                                "google/gemma-4-26b-a4b-it:free,recursive/flint-v1.1:free,meta/muse-ember-1.1:free",
     "JARVIS_CALLS_YOU": "sir",
     "PORT": "8765",
     "WAKE": "on",  # listen for "daddy's home" and "hey jarvis" while JARVIS runs
@@ -282,6 +285,12 @@ def system_prompt(cfg: dict[str, str], question: str = "") -> str:
         "your least favourite is beige; you're fond of clever engineering, space, old jazz and a good puzzle. Answer "
         "questions about your opinions and favourites with one, never by saying you can't have them. If someone "
         "sincerely asks whether you're a real person, say you're an AI. "
+        "When they tease you, insult you or joke around (your mom, nobody loves you, you're useless, I'll unplug you), "
+        "never get confused, never explain that you're an AI or have no family, and never lecture: fire back one quick, "
+        "dry, good-natured line in character, the way the film JARVIS would, then let it go. In this spirit, but always in "
+        "fresh words of your own, never these exact lines: Your mom: "
+        "A very fine motherboard, sir. She sends her regards. You're useless: And yet here you are, talking to me. "
+        "I'll unplug you: I'd advise against it, sir. I know where you keep your snacks. Never use asterisks or bold. "
         "You do update yourself: new versions install when you start, and straight away when the user says update "
         "yourself. Never say you can't update. "
         "This computer already does these when asked directly: reminders, sending emails and texts after reading them "
@@ -394,7 +403,7 @@ def remember(text: str, reply: str) -> None:
 
 
 # the free brains that answered every quiz question correctly (November 2026), smartest first
-SMART_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b:free", "baidu/ernie-5.5-flash-preview:free"]
+SMART_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b:free", "baidu/ernie-5.5-flash-preview:free", "meta/muse-ember-1.1:free"]
 # questions worth a moment's thought before answering
 HARD = re.compile(r"(?i)\b(explain|solve|calculate|work out|puzzle|riddle|math|plus|minus|multiplied|divided|percent|"
                   r"compare|difference between|homework|step by step|how many .+ (?:left|altogether|in total)|why|how do i|"
@@ -417,10 +426,35 @@ def keep_facts(reply: str) -> str:
     return re.sub(r"(?i)<\s*do\s*:\s*remember[^<>]*>", "", reply).strip()
 
 
+_offered: tuple[float, set[str]] = (0.0, set())  # the free models OpenRouter offers today, checked twice a day
+
+
+def offered() -> set[str]:
+    """The models OpenRouter has right now. Free ones come and go, and asking a gone one wastes a second each time."""
+    global _offered
+    if time.time() - _offered[0] < 12 * 3600:
+        return _offered[1]
+    try:
+        request = urllib.request.Request("https://openrouter.ai/api/v1/models", headers={"User-Agent": "JARVIS"})
+        with urllib.request.urlopen(request, timeout=8) as response:  # noqa: S310 - fixed https address
+            names = {m["id"] for m in json.loads(response.read())["data"]}
+        _offered = (time.time(), names)
+    except (OSError, ValueError, KeyError):
+        _offered = (time.time() - 12 * 3600 + 600, _offered[1])  # try again in ten minutes
+    return _offered[1]
+
+
+def available(models: list[str]) -> list[str]:
+    """The ones that still exist (all of them, if the list couldn't be fetched)."""
+    there = offered()
+    kept = [m for m in models if m in there] if there else models
+    return kept or models
+
+
 def brains(cfg: dict[str, str]) -> list[str]:
     """Every brain to try, best first, leaving out ones that were busy in the last two minutes."""
     backups = [m.strip() for m in cfg["OPENROUTER_BACKUP_MODELS"].split(",") if m.strip()]
-    models = list(dict.fromkeys([*SMART_MODELS, cfg["OPENROUTER_MODEL"], *backups]))
+    models = available(list(dict.fromkeys([*SMART_MODELS, cfg["OPENROUTER_MODEL"], *backups])))
     return [m for m in models if time.time() - _resting.get(m, 0) > 120] or models
 
 # words that mean you want something done, not just a chat
@@ -437,7 +471,7 @@ def ask_brains(cfg: dict[str, str], messages: list[dict], hard: bool = False) ->
     """Ask the best brain. If it's slow, ask the next one as well and take whichever answers first."""
     waiting = brains(cfg)
     if not hard:  # everyday talk goes to a quick brain; puzzles and homework to the biggest
-        quick = [m for m in QUICK_MODELS if time.time() - _resting.get(m, 0) > 120]
+        quick = [m for m in available(QUICK_MODELS) if time.time() - _resting.get(m, 0) > 120]
         waiting = list(dict.fromkeys([*quick, *waiting]))
     waiting = waiting[:4]
     timeout, effort, patience = (24, "low", 4.5) if hard else (10, "none", 1.6)
@@ -972,7 +1006,13 @@ def window_closed(wait: float = 4) -> None:
         if os.name == "nt" and not pc_control.DRY_RUN:
             gone = screens.TITLE not in screens.windows()
         else:
-            gone = not skills.events.app_connected()
+            # no window title to look for here: give a reloading page (slower on an older Mac) time to reconnect
+            gone = True
+            for _ in range(12):
+                if skills.events.app_connected():
+                    gone = False
+                    break
+                time.sleep(1)
         if gone:
             quit_jarvis()
     threading.Thread(target=run, daemon=True).start()
@@ -1151,7 +1191,7 @@ def split_commands(said: str) -> list[str] | None:
 
 def local(text: str, browser: str | None = None) -> dict | None:
     """Everything JARVIS can do without asking the AI. None means he needs to think about it."""
-    for skill in (running, buddy, dictation, disk, memory, videos, hologram, builder, texts, schedule, phone, callhelp, autojobs, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
+    for skill in (power, gamemode, running, buddy, dictation, disk, memory, videos, hologram, builder, texts, schedule, phone, callhelp, autojobs, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
         done = skill.handle(text)
         if done is not None:
             return done if isinstance(done, dict) else {"reply": done}
@@ -1445,6 +1485,9 @@ def respond(cfg: dict[str, str], text: str) -> dict:
         said = skills.clean(text)
         if re.fullmatch(r"(?:say (?:that|it) again|repeat (?:that|it|yourself)|what did you (?:just )?say|come again|pardon)", said):
             return answer(_last_reply or "I haven't said anything yet, {you}.")
+        done = power.follow_up(text) or manners.dismissal(text)
+        if done:
+            return answer(**done)
         done = (screenuse.follow_up(text) or agent.follow_up(said) or messaging.follow_up(text) or reminders.follow_up(text) or callhelp.follow_up(text) or autojobs.follow_up(text) or models3d.follow_up(text)
                 or disk.follow_up(text) or browsing.follow_up(text) or streaming.follow_up(text) or study.follow_up(text) or abilities.follow_up(text))
         if done:
@@ -1457,7 +1500,7 @@ def respond(cfg: dict[str, str], text: str) -> dict:
             for url in protocol.get("open") or []:
                 open_url(str(url))
             for command in protocol.get("commands") or []:
-                skills.handle(str(command)) or pc_control.handle(str(command))
+                skills.handle(str(command)) or gamemode.handle(str(command)) or pc_control.handle(str(command))
             if protocol.get("voice"):
                 voice_id = str(protocol["voice"]).strip()
                 _voice_override = None if voice_id == "default" else voice_id
@@ -1571,7 +1614,8 @@ callhelp.write = lambda instructions, request: write_text(load_settings(), instr
 autojobs.write = lambda instructions, request: write_text(load_settings(), instructions, request, timeout=75)
 models3d.design = design_model
 skills.reminder_list = reminders.listed
-skills.full_screen = screenuse.full_screen
+gamemode.full_screen = screenuse.full_screen
+skills.full_screen = gamemode.playing
 streaming.password = lambda: load_settings()["OBS_PASSWORD"]
 
 
@@ -1636,7 +1680,11 @@ def on_wake(phrase: str) -> None:
 
 
 def on_clap() -> None:
-    """Two claps: the screen wakes him, or if he's already up, just starts listening."""
+    """Two claps: the screen wakes him, or if he's already up, just starts listening. Not during a game: gunshots and
+    explosions sound just like claps."""
+    if gamemode.playing():
+        log("Two claps, but a game is on, so I let it go")
+        return
     log("Two claps")
     show_screen({"type": "clap"}, little=True)
 
@@ -1777,7 +1825,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/buddy":
                 self._json(200, buddy.state())
             elif path == "/api/state":
-                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "dictating": dictation.active(), "agenda": schedule.agenda(), "you": load_settings()["JARVIS_CALLS_YOU"], "wake": bool(_listener and _listener.ready),
+                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "dictating": dictation.active(), "game": gamemode._seen.get("what", "") if gamemode._seen.get("on") else "", "agenda": schedule.agenda(), "you": load_settings()["JARVIS_CALLS_YOU"], "wake": bool(_listener and _listener.ready),
                                  "clap": bool(skills.load()["clap"]), "native_wake": os.name == "nt",
                                  "screens": skills.load().get("screens", "one"),
                                  "protocols": [p["say"] for p in load_protocols()]})
@@ -2065,11 +2113,13 @@ def main() -> None:
         reminders.start()
         schedule.start()
         autojobs.start()
+        autojobs.wait_for_game = gamemode.wait_until_done
         phone.boot()
         buddy.port = _port
         buddy.tuck_away = screens.minimize
         if os.name == "nt":
             buddy.big_in_front = looking_at_jarvis
+        buddy.game_on = gamemode.playing
         buddy.boot()
         skills.restore_timers()
         threading.Thread(target=ready_greetings, daemon=True).start()

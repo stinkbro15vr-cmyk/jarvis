@@ -431,6 +431,7 @@ const Hear = (() => {
   return {
     command, pause, notes,
     woke() { lastWake = Date.now(); expectUntil = lastWake + 7000; drop(); },
+    quiet() { expectUntil = 0; lastWake = 0; drop(); }, // told to be quiet: what's said next isn't for him
     get hasWords() { return !!held || !!talking; },
     get active() { return !!session || !!held || !!backup; },
     get holding() { return !!held || !!talking || !!backup?.take || sending; },

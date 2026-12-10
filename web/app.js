@@ -455,7 +455,29 @@ setInterval(tellSeen, 5000);
 const FOLLOW_MS = 5500; // how long he waits for you to carry on after he's finished talking
 let followWait = 0;
 let autoFollow = false; // he started listening by himself (not after a question), so background talk is filtered
+// a restart or shutdown counting down: the seconds, and a button that calls it off
+let powerTimer = null;
+function powerCountdown(kind) {
+  clearInterval(powerTimer);
+  document.getElementById('powerCount')?.remove();
+  if (!kind) return;
+  const box = document.createElement('div');
+  box.id = 'powerCount';
+  box.className = 'power-count';
+  const what = kind === 'restart' ? 'RESTARTING' : 'SHUTTING DOWN';
+  let left = 15;
+  box.innerHTML = `<small>${what} IN</small><b>${left}</b><button type="button">Cancel</button>`;
+  box.querySelector('button').addEventListener('click', () => { send('cancel'); });
+  document.body.append(box);
+  powerTimer = setInterval(() => {
+    left -= 1;
+    box.querySelector('b').textContent = Math.max(0, left);
+    if (left <= 0) { clearInterval(powerTimer); }
+  }, 1000);
+}
 async function applyEffect(effect) {
+  if (effect === 'power_restart' || effect === 'power_shutdown') { wakeUp(); powerCountdown(effect.slice(6)); }
+  if (effect === 'power_off_cancel') powerCountdown(null);
   if (effect === 'dictate_on' || effect === 'dictate_off') Dictate.set(effect === 'dictate_on');
   if (effect?.startsWith('music_')) Panels.music(effect.slice(6));
   if (effect === 'printed') { Sfx.play('scan'); flash(); Panels.show({ type: 'close', kind: 'model' }); }
@@ -533,7 +555,15 @@ async function deliver(data, handsFree, wasAsleep = true, spoken = false) {
   if (window.buddyOn && data.panel && /\b(show|open|pull up|bring up|bring back|display|see)\b/i.test(window.lastAsked || '')) post('/api/show', {}).catch(() => {});
   if (data.error) toast(reply);
   busy = false;
-  if (data.effect === 'quiet') { setState('idle'); return; }
+  if (data.effect === 'quiet' || data.effect === 'hush') { // "shut up", "not you": quiet at once, and no more listening
+    stopSpeaking();
+    abortListening();
+    Hear.quiet();
+    conversation = 0;
+    setState('idle');
+    if (data.effect === 'hush') { Sfx.play('sleep'); goToSleep(); }
+    return;
+  }
   const finished = await speak(reply);
   if (!finished) return; // you interrupted him, so the new request takes over
   if (window.dictating) return; // the microphone belongs to voice typing now
@@ -763,6 +793,7 @@ async function handle(event) {
     incoming(event);
   } else if (event.type === 'clap') {
     if (busy || listening || state !== 'idle') return; // claps never interrupt or restart anything
+    if (window.gaming) return; // gunshots in a game sound just like claps
     initAudio();
     Hear.woke();
     if (!$('sleep').hidden) send('hey jarvis', 'wake');
@@ -930,6 +961,7 @@ async function update() {
     headlines = d.news;
     Panels.update(d);
     window.Glance?.update(d);
+    window.Command?.update(d);
     $('rCpu').textContent = s.cpu + '%';
     $('rRam').textContent = s.ram + '%';
     $('rUp').textContent = s.uptime ? Math.floor(s.uptime / 3600) + 'h ' + Math.floor(s.uptime / 60) % 60 + 'm' : 'ONLINE';
