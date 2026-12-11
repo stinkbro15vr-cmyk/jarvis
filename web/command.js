@@ -55,7 +55,6 @@ window.Command = (() => {
   };
   row('ears', 'EARS');
   row('brain', 'BRAIN');
-  row('game', 'GAME MODE');
 
   const tasks = panel('Tasks');
   const taskList = el('ul', 'cc-tasks');
@@ -136,7 +135,7 @@ window.Command = (() => {
   function showState() {
     const now = ['listening', 'thinking', 'speaking'].find((s) => document.body.classList.contains(`state-${s}`)) || 'idle';
     light.dataset.state = gaming && now === 'idle' ? 'game' : now;
-    lightText.textContent = gaming && now === 'idle' ? 'GAME MODE · SAY MY NAME' : NAMES[now];
+    lightText.textContent = gaming && now === 'idle' ? 'QUIET WHILE YOU PLAY' : NAMES[now];
   }
   new MutationObserver(showState).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
@@ -213,8 +212,6 @@ window.Command = (() => {
     rows.ears.textContent = !Hear?.on ? 'OFF (say “listening on”)' : Hear?.local ? 'ON THIS PC · GPU' : backup ? 'BACKUP EARS' : 'SPEECH SERVICE';
     rows.brain.textContent = (window.brainModel || 'OPENROUTER').split('/').pop().replace(/:free$/, '').toUpperCase().slice(0, 26);
     gaming = !!d.gaming;
-    rows.game.textContent = gaming ? `ON${d.game ? ` · ${d.game.replace(/\.exe$/i, '').replace(/-win64-shipping/i, '').toUpperCase().slice(0, 16)}` : ''}` : 'WATCHING';
-    rows.game.classList.toggle('on', gaming);
     if (wasGaming !== null && wasGaming !== gaming) say('sys', gaming ? 'Game detected. Claps off, staying quiet unless called by name.' : 'Game over. Back to normal.');
     if (wasBackup !== null && wasBackup !== backup) say('sys', backup ? 'Speech service unreachable. Switched to backup ears.' : 'Speech service restored.');
     wasGaming = gaming;

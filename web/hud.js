@@ -30,8 +30,6 @@
     wrap.append(menu, main);
     return wrap;
   };
-  const modes = flyout('Modes', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
-    ['homework mode', 'workout mode', 'chill mode', 'gaming mode'].map(find));
   const tools = flyout('Tools', 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
     [document.getElementById('screenBtn'), find('system status'), find("what's on my screen"), find('show my disk map'), find('start typing'), find('help me call someone'), find('show my jobs'), find('pull up sounds')]);
   const mic = el('button', 'mic');
@@ -55,7 +53,7 @@
   const toolMenu = tools.querySelector('.fly-menu');
   [skillsButton, find('pull up talk'), find('open holo desktop'), find('check my email'), document.getElementById('clapBtn')].filter(Boolean)
     .forEach((b) => { b.style.setProperty('--n', toolMenu.children.length); toolMenu.prepend(b); });
-  bar.replaceChildren(...[find('brief me'), sep(), mic, sep(), modes, tools, layoutButton, find('go to sleep')].filter(Boolean));
+  bar.replaceChildren(...[find('brief me'), sep(), mic, sep(), tools, layoutButton, find('go to sleep')].filter(Boolean));
   // the clean screen shows the core, the time and what's being said; the dashboard brings back every panel
   function setLayout(clean) {
     document.body.classList.toggle('clean', clean);

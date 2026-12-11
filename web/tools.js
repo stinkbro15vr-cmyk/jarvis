@@ -125,7 +125,7 @@
     ['Study', ['make flashcards about planets', 'quiz me on planets', 'how do you spell necessary', 'start a streak for reading', 'check off reading', 'what did I say today', 'start taking notes', 'stop taking notes', 'give me a point', "what's the score", 'breathing exercise']],
     ['Look up', ['where is the space station', 'speed test', 'convert 20 dollars to euros', 'define gravity', 'open my history essay', 'times tables practice']],
     ['Computer', ['click the play button', 'check for updates', 'check yourself', 'dark mode on', 'light mode', 'brightness up', "what's playing", 'make me a password', 'read my clipboard', 'keep my computer awake']],
-    ['Get things done', ['start a focus session', 'set a timer for 5 minutes', 'help me organize my downloads folder', 'brief me', 'what routines do i have']],
+    ['Get things done', ['set a timer for 5 minutes', 'help me organize my downloads folder', 'brief me', 'what routines do i have']],
     ['Make', ['give me ideas', 'make a 3D model of a rocket', 'make a keychain that says Sam', 'open the workshop', 'write a report about black holes', 'summarize what I copied']],
     ['Screen', ["what's on my screen", 'read my screen to me', 'help me with the question on my screen', 'where is the search bar on my screen', 'click the play button', 'use my screen to find a cat video on YouTube']],
     ['Live', ['NFL scores', 'how are the Lions doing', 'who won the World Cup', 'translate good morning to Spanish', 'recipe for pancakes', 'news about Minecraft', 'pokemon pikachu', 'what should I wear today', 'when is sunset', 'moon phase', 'fun fact', '20 percent tip on 45', 'open my latest download']],
@@ -134,11 +134,11 @@
     ['Messages', ['what are my reminders', 'what did I forget', 'send an email', 'show my contacts']],
     ['Music', ['play Blinding Lights', 'next song', 'another song by them', "what's this song", 'stop the music in 30 minutes', 'use spotify for music', 'play rain sounds', 'white noise', 'stop the sounds']],
     ['Holograms', ['pull up everything about Spider-Man', 'pull up everything about sharks', 'next', 'hologram of a dragon', 'hologram of a race car', 'hologram of the word Jarvis', 'show me a hologram of a spider', 'hologram of a human', 'hologram of an arc reactor', 'hologram of a rocket', 'take it apart', 'put it back together', 'zoom in', 'stop spinning', 'print it', 'close the hologram']],
-    ['New', ['summarize this video', 'quiz me on that video', 'lock me in', 'stop lock in', 'are we dialed', 'guard mode', 'stand down guard', 'pizza near me', 'bitcoin price', 'sass mode', 'be nice again', 'security check', 'save my layout', 'restore my layout']],
-    ['Show off', ['what am I holding', 'rate my outfit', 'scan me', 'how many fingers am I holding up', 'combat mode', 'normal mode', 'self destruct', 'change your color to purple', 'back to blue', 'do a barrel roll', 'start a workout', 'stop the workout', 'roast me', 'hype me up', 'what planes are above me', 'how many people are in space', 'change my wallpaper']],
+    ['New', ['summarize this video', 'quiz me on that video', 'are we dialed', 'pizza near me', 'bitcoin price', 'security check', 'save my layout', 'restore my layout']],
+    ['Show off', ['what am I holding', 'rate my outfit', 'scan me', 'how many fingers am I holding up', 'self destruct', 'change your color to purple', 'back to blue', 'do a barrel roll', 'start a workout', 'stop the workout', 'roast me', 'hype me up', 'what planes are above me', 'how many people are in space', 'change my wallpaper']],
     ['Streaming', ['clip that', 'start recording', 'stop recording', 'play my latest clip', 'design me a neon overlay', 'how long have i been live']],
     ['Holo Desk', ['open holo desktop', 'take a photo', 'bigger hands', 'smaller hands', 'center my hands']],
-    ['Me', ['companion mode', 'exit companion mode', "let's talk", 'what do you remember']],
+    ['Me', ["let's talk", 'what do you remember']],
   ];
   Panels.add('abilities', 'What I can do', 660, (body) => {
     for (const [title, says] of CAN) body.append(el('h3', '', title), row(...says.map((s) => button(s, () => send(s)))));

@@ -1,7 +1,7 @@
 // Puts the JARVIS core (core.js) on the sleep screen and in the middle of the main screen, and keeps it in step with
 // him: listening, thinking, speaking (with his real voice), game mode, and a power-up whenever he wakes or sleeps.
 'use strict';
-const CoreView = (() => {
+window.CoreView = (() => { // on window, so scene.js can see it and stop drawing the old picture
   const $ = (id) => document.getElementById(id);
   const lite = () => document.body.classList.contains('lite');
   let main = null, rest = null, spectrumFn = () => null, said = 'idle';

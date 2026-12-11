@@ -101,28 +101,15 @@ THEMES = {"red": "red", "crimson": "red", "green": "green", "lime": "green", "pu
           "orange": "orange", "gold": "gold", "golden": "gold", "yellow": "gold", "white": "white", "silver": "white",
           "blue": "blue", "cyan": "blue", "teal": "teal", "aqua": "teal"}
 COLOR = "|".join(sorted(THEMES, key=len, reverse=True))
-COMBAT = ["Combat mode engaged. All weapons systems are online, {you}.", "Red alert. Defensive systems armed and ready, {you}.",
-          "Combat mode activated. Targeting systems online. Try not to break anything, {you}."]
 
 
 def looks(said: str) -> dict | None:
-    if re.fullmatch(r"(?:combat|battle|defen[cs]e|stealth|attack) mode off|(?:exit|end|leave|stop|cancel|deactivate|disengage|"
-                    r"turn off) (?:combat|battle|defen[cs]e|stealth|attack) mode|all clear|normal mode|back to normal|"
-                    r"(?:go |change |switch )?back to blue|(?:reset|restore) (?:your |the )?colou?rs?|(?:default|normal) colou?rs?|"
+    if re.fullmatch(r"(?:go |change |switch )?back to blue|(?:reset|restore) (?:your |the )?colou?rs?|(?:default|normal) colou?rs?|"
                     r"change your colou?r back", said):
-        if re.search(r"colou?r|blue", said):
-            return {"reply": "Back to blue, {you}.", "effect": "theme_blue"}
-        return {"reply": random.choice(["Standing down. Back to normal, {you}.", "All clear, {you}. Systems back to normal."]),
-                "effect": "normal"}
-    if re.fullmatch(r"(?:activate |engage |enter |initiate |start |turn on |go into |switch to )?(?:combat|battle|attack|war|"
-                    r"defen[cs]e) mode(?: on| activate| engage)?|red alert|(?:activate|engage|arm) (?:the )?(?:combat|defen[cs]e|"
-                    r"weapons?) (?:systems?|protocols?)|battle stations", said):
-        return {"reply": random.choice(COMBAT), "effect": "combat"}
-    if re.fullmatch(r"(?:activate |engage |enter |turn on |go into |switch to )?stealth mode(?: on)?|go stealth|go dark", said):
-        return {"reply": "Stealth mode. Lights down, voice low, {you}.", "effect": "stealth"}
+        return {"reply": "Back to blue, {you}.", "effect": "theme_blue"}
     found = re.fullmatch(rf"(?:change|make|turn|set|switch|paint) (?:your|the|my|jarvis'?s?) (?:colou?rs?|hud|theme|screen|interface|"
                          rf"lights?|look)(?: colou?r)? (?:to |into )?(?P<a>{COLOR})|(?:turn|go|be|change to|switch to) (?P<b>{COLOR})|"
-                         rf"(?P<c>{COLOR}) (?:mode|theme|hud)", said)
+                         rf"(?P<c>{COLOR}) (?:theme|hud)", said)
     if found:
         name = THEMES[found.group("a") or found.group("b") or found.group("c")]
         return {"reply": f"{name.capitalize()} it is, {{you}}." if name != "blue" else "Back to blue, {you}.", "effect": f"theme_{name}"}

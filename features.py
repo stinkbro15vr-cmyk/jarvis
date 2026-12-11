@@ -573,13 +573,6 @@ def handle(text: str) -> dict | None:
     def match(pattern: str):
         return re.fullmatch(pattern, said)
 
-    if match(r"(?:go |turn on |open |switch to )?(?:mini|companion|buddy|face|small face) ?mode(?: on)?|"
-             r"show(?: me)? your (?:face|core)|(?:be|become) my (?:companion|buddy)|(?:go|get) (?:mini|tiny|small)"):
-        return {"reply": "Right here in the corner, {you}.", "effect": "mini"}
-    if match(r"(?:exit|close|leave|stop|turn off) (?:mini|companion|buddy|face) ?mode|(?:mini|companion|buddy|face) ?mode off|"
-             r"(?:go|get) (?:big|full size|normal)(?: again)?|hide your face|(?:big|full) mode"):
-        return {"reply": "Back to full size, {you}.", "effect": "maxi"}
-
     if match(r"(?:show|open|pull up|bring up|bring back|switch to|go to)(?: me)?(?: the| my)? (?:dash ?board|panels|full screen view|command (?:center|centre))|"
              r"(?:dash ?board|command (?:center|centre))(?: mode)?"):
         return {"reply": "Command center up, {you}.", "effect": "dashboard"}

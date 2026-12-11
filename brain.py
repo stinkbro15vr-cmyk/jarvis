@@ -51,8 +51,8 @@ def tools(school: bool) -> list[dict]:
               "reminders ('remind me tomorrow at 4 to study'), the calendar ('add practice to my calendar Saturday from 3 to "
               "5', 'what's on my calendar this week'), the to-do list ('add milk to my list'), opening apps and websites "
               "('open Roblox', 'open youtube.com'), songs ('play Blinding Lights'), volume and pausing, the weather "
-              "('weather tomorrow'), drafting texts and emails (the user confirms before anything is sent), game mode, "
-              "focus modes, the PC ('put my computer to sleep'; restarting asks the user first), holograms, making games "
+              "('weather tomorrow'), drafting texts and emails (the user confirms before anything is sent), "
+              "the PC ('put my computer to sleep'; restarting asks the user first), holograms, making games "
               "and apps ('make me a snake game'), the storage map, voice typing, the camera, sports scores, translations, "
               "recipes and more. One command per call.",
               command={"type": "string", "description": "the command in plain words"}),

@@ -254,25 +254,10 @@ SASS = ("Be openly sassy and a bit dramatic, like J.A.R.V.I.S. teasing Tony Star
 
 
 def persona() -> str:
-    return SASS if skills.load().get("sass") else ""
+    return ""
 
 
 def style(said: str, original: str) -> str | None:
-    if re.fullmatch(r"(?:(?:be|get|start being|turn on|activate|enable)(?: more| really)? )?(?:sassy|snarky|snippy|savage|sass(?:y)?)(?: mode)?(?: on)?|"
-                    r"sass mode(?: on)?", said):
-        data = skills.load()
-        data["sass"] = True
-        skills.save(data)
-        return random.choice(["Sass mode on. I've been holding this in for weeks, {you}.",
-                              "Oh, finally. Permission to be honest. This will be fun, {you}."])
-    if re.fullmatch(r"(?:be (?:nice|normal|polite|kind)(?: again| now)?|stop being (?:sassy|snarky|snippy|savage|mean|rude)|"
-                    r"(?:turn off |stop |disable )?sass(?:y)?(?: mode)?(?: off)?|(?:turn off|stop|disable) (?:the )?(?:sass|sassy mode|savage mode))", said):
-        if not re.search(r"be (?:nice|normal|polite|kind)|off|stop|disable", said):
-            return None
-        data = skills.load()
-        data.pop("sass", None)
-        skills.save(data)
-        return "Back to my charming self, {you}."
     set_it = re.search(r"(?i)\b(?:(?:when(?:ever)? i (?:wake you(?: up)?|get home|come home),? say)|(?:(?:change|set|make) (?:your|my|the) "
                        r"(?:greeting|welcome(?: home)?(?: line| message)?) (?:to|say))|your (?:new )?(?:greeting|welcome) is)[:,]? +(.{2,60})$",
                        original.strip().rstrip(".!?"))
@@ -504,7 +489,7 @@ def handle(text: str) -> dict | str | None:
     done = style(said, text)
     if done:
         return done
-    for skill in (focus, guard, layouts, crypto, places):
+    for skill in (layouts, crypto, places):
         done = skill(said)
         if done:
             return done

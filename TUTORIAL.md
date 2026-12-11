@@ -70,10 +70,8 @@ Double-click the **JARVIS** icon to open him.
 **Making him be quiet:** say **"shut up"**, **"not you"** or **"nobody was talking"** and he stops at once, without
 answering. **"Go away"** or **"leave me alone"** sends him back to sleep.
 
-**Game mode (automatic):** when a game is on, he notices by himself. Claps don't wake him (gunshots sound like claps),
-he doesn't keep listening after he answers, the little guy only shows up while he's talking, and job reports wait
-until you're done. Saying **"Jarvis, ..."** still works. **"Game mode on"** forces it for 3 hours, **"game mode off"**
-stops it, and **"game mode auto"** goes back to normal.
+**While you play:** when a game is on, he notices by himself and stays out of the way: claps don't wake him
+(gunshots sound like claps) and job reports wait. Saying **"Jarvis, ..."** still works.
 
 **Your computer:** **"restart my computer"**, **"shut down my computer"** and **"sign me out"** ask first, then count
 down from 15 (say **"cancel"** to stop). **"Put my computer to sleep"** happens straight away.
@@ -81,7 +79,7 @@ down from 15 (say **"cancel"** to stop). **"Put my computer to sleep"** happens 
 **The command center:** the middle is the Iron Man helmet display with a hologram heart. It glows, tilts as you move
 the mouse, powers up when he wakes, turns orange and scans while he thinks, and pulses with his voice. Around it:
 gauges, his status, your tasks (only when there are some) and the conversation. The bottom bar is just Brief me,
-Talk, Modes, Tools, Clean screen and Sleep; everything else is under **Tools**. Say **"clean screen"** for the simple
+Talk, Tools, Clean screen and Sleep; everything else is under **Tools**. Say **"clean screen"** for the simple
 look, or **"command center"** to bring it back. The sleep screen is the same display with a big clock.
 
 ## 6. The little guy
