@@ -328,8 +328,9 @@ const Scene = (() => {
     target = COLORS[state];
     color = color.map((c, i) => c + (target[i] - c) * .08);
     spin += dt * .001 * (state === 'thinking' ? 3.2 : state === 'listening' ? 1.8 : 1 + level * 2);
-    if (!$('sleep').hidden) sleeping(t);
-    else { background(t, dt); surge(t, dt); orb(t); globe(t); }
+    const fresh = window.CoreView?.main; // the new core draws itself (core.js)
+    if (!$('sleep').hidden) { if (!fresh) sleeping(t); }
+    else { background(t, dt); surge(t, dt); if (!fresh) orb(t); globe(t); }
     if (!still) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

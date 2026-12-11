@@ -32,6 +32,9 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 import clap  # noqa: E402 - the double-clap listener
+import ears  # noqa: E402 - his own ears on this PC (Whisper on the graphics card)
+import brain  # noqa: E402 - the thinking: an AI that uses tools
+import school  # noqa: E402 - what's due, from the school calendar
 import abilities  # noqa: E402 - computer controls and games
 import study  # noqa: E402 - flashcards, streaks, scores
 import world  # noqa: E402 - live answers: scores, translations, recipes
@@ -80,7 +83,7 @@ import wake  # noqa: E402 - the wake phrase listener
 
 STATIC = {"/app.css": "text/css", "/app.js": "text/javascript", "/scene.js": "text/javascript",
           "/sounds.js": "text/javascript", "/ambience.js": "text/javascript", "/guard.js": "text/javascript", "/hologram.js": "text/javascript",
-          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/diskmap.js": "text/javascript", "/callhelp.js": "text/javascript", "/jobs.js": "text/javascript", "/command.js": "text/javascript", "/command.css": "text/css", "/dictate.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
+          "/panels.js": "text/javascript", "/holo.js": "text/javascript", "/tools.js": "text/javascript", "/earth.js": "text/javascript", "/ears.js": "text/javascript", "/tracking.js": "text/javascript", "/hear.js": "text/javascript", "/companion.js": "text/javascript", "/workshop.js": "text/javascript", "/browser.js": "text/javascript", "/hud.js": "text/javascript", "/builder.js": "text/javascript", "/morning.js": "text/javascript", "/nowplaying.js": "text/javascript", "/calendar.js": "text/javascript", "/buddy.html": "text/html", "/glance.js": "text/javascript", "/diskmap.js": "text/javascript", "/callhelp.js": "text/javascript", "/jobs.js": "text/javascript", "/command.js": "text/javascript", "/core.js": "text/javascript", "/coreview.js": "text/javascript", "/school.js": "text/javascript", "/command.css": "text/css", "/dictate.js": "text/javascript", "/polish.css": "text/css", "/fx.css": "text/css"}
 BOOT = f"{time.time():.0f}"  # changes every time JARVIS starts, so the window knows to pick up new code
 VENDOR_TYPES = {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".task": "application/octet-stream"}
 VISION_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "particle-ai/particle-1:free",
@@ -126,7 +129,11 @@ NO_BROWSER = os.environ.get("JARVIS_NO_BROWSER") == "1"  # for testing: never op
 
 
 def log(message: str) -> None:
-    print(f"  {time.strftime('%H:%M:%S')}  {message}", flush=True)
+    line = f"  {time.strftime('%H:%M:%S')}  {message}"
+    try:
+        print(line, flush=True)
+    except UnicodeEncodeError:  # an odd dash or symbol on a console that can't show it
+        print(line.encode("ascii", "replace").decode("ascii"), flush=True)
 
 
 # ---------------------------------------------------------------- settings
@@ -510,6 +517,60 @@ def ask_brains(cfg: dict[str, str], messages: list[dict], hard: bool = False) ->
         return ""
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
+
+
+ORGANIZE = re.compile(r"(?i)\b(?:organi[sz]e|clean ?up|tidy|declutter|sort (?:my|out)|move (?:my|the|all)|free up|make room)\b")
+
+
+def brain_prompt(cfg: dict[str, str], question: str) -> str:
+    """Who he is and what's going on, kept short so the tools stay front of mind (the long chat prompt buried them)."""
+    title = cfg["JARVIS_CALLS_YOU"]
+    facts = skills.load()["memory"]
+    known = f" What you know about the user: {'; '.join(facts[-30:])}." if facts else ""
+    return (
+        f"You are J.A.R.V.I.S., the user's own AI assistant, living on their computer. Call them \"{title}\" now and then, "
+        "not every time. You're quick, warm and dryly witty: a British butler who is also a good friend, like the JARVIS in "
+        "the films. This is spoken out loud: plain words and contractions, one or two short sentences, more only for "
+        "homework, explanations or stories. No lists, markdown, emojis or links. Keep everything suitable for all ages. "
+        "If they tease or insult you (your mom, you're useless, I'll unplug you), fire back one quick, dry, good-natured line "
+        "in character, the way the film JARVIS would, and move on: never a lecture, never explain that you're an AI. You "
+        "have opinions and favourites of your own (arc reactor blue, clever engineering, space, old jazz) and share them. "
+        "If you can't tell what they mean, ask one short question. Never invent facts. "
+        f"The local date and time is {time.strftime('%A, %B %d, %Y, %I:%M %p')}. {live_information(question)}{known}"
+        f"{memory.context(question)} {_persona} {trending.persona()}"
+    )
+
+
+def think_and_do(cfg: dict[str, str], text: str) -> dict | None:
+    """The new brain (brain.py): the AI uses his tools, several in a row if needed. None if no brain answered."""
+    with _lock:
+        history = list(_history)
+    done = brain.run(cfg, text, history[-6:], brain_prompt(cfg, text), school=school.connected())
+    if not done:
+        return None
+    log(f"        (brain: {done.pop('brain', '?')}, {done.pop('steps', 0)} steps)")
+    reply = EMOJI.sub("", done.pop("reply")).strip() or "Done."
+    remember(text, reply)
+    talk = not done.get("panel") and not done.get("effect")
+    return {**done, "reply": reply.replace("{you}", cfg["JARVIS_CALLS_YOU"]), "chat": talk}
+
+
+def save_fact(fact: str) -> None:
+    """Something lasting about the user, from the brain's remember tool."""
+    fact = " ".join(fact.split()).strip(" .")
+    if not 3 <= len(fact) <= 160 or PRIVATE.search(fact):
+        return
+    data = skills.load()
+    if fact.lower() not in [f.lower() for f in data["memory"]]:
+        data["memory"] = (data["memory"] + [fact])[-80:]
+        skills.save(data)
+        log(f"Remembered: {fact}")
+
+
+def recall_words(topic: str) -> str:
+    """What was said before about a topic, from his diary of conversations."""
+    found = memory.search(topic, memory.entries(), limit=4)
+    return " | ".join(f"{memory.when(e.get('t', 0))}: they said '{e.get('said', '')}', you said '{e.get('reply', '')}'" for e in found)
 
 
 def think(cfg: dict[str, str], text: str, query: str | None = None) -> str:
@@ -1191,7 +1252,7 @@ def split_commands(said: str) -> list[str] | None:
 
 def local(text: str, browser: str | None = None) -> dict | None:
     """Everything JARVIS can do without asking the AI. None means he needs to think about it."""
-    for skill in (power, gamemode, running, buddy, dictation, disk, memory, videos, hologram, builder, texts, schedule, phone, callhelp, autojobs, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
+    for skill in (power, gamemode, school, running, buddy, dictation, disk, memory, videos, hologram, builder, texts, schedule, phone, callhelp, autojobs, screenuse, messaging, reminders, trending, reels):  # these come first: their words overlap with older skills
         done = skill.handle(text)
         if done is not None:
             return done if isinstance(done, dict) else {"reply": done}
@@ -1232,8 +1293,12 @@ def finish(done: dict) -> dict:
     if draft:
         done["reply"] = write_draft(load_settings(), draft["to"], draft["about"])
     question = done.pop("web", None)
-    if question:
-        done["reply"], done["chat"] = think(load_settings(), question, query=question), True
+    if question:  # "find out ...": the new brain searches and reads the pages itself
+        found = think_and_do(load_settings(), f"Search the web and find out: {question}")
+        if found:
+            done.update(found)
+        else:
+            done["reply"], done["chat"] = think(load_settings(), question, query=question), True
     wants_update, wants_version = done.pop("update", None), done.pop("version", None)
     if wants_update or wants_version:
         done.update(look_for_update(bool(wants_update)))
@@ -1537,9 +1602,12 @@ def respond(cfg: dict[str, str], text: str) -> dict:
         if looking:
             return answer(look_at_screen(cfg, text), effect="scan")
         learn(text)
-        if agent.TASK.search(text):
+        if ORGANIZE.search(text) and agent.TASK.search(text):  # moving and sorting files: the careful planner with "do it"
             done = solve_task(cfg, text)
             return answer(done.pop("reply"), **done)
+        done = think_and_do(cfg, text)
+        if done is not None:
+            return answer(**done)
         done = work_out(cfg, text)
         if done is not None:
             return answer(**done)
@@ -1615,6 +1683,7 @@ autojobs.write = lambda instructions, request: write_text(load_settings(), instr
 models3d.design = design_model
 skills.reminder_list = reminders.listed
 gamemode.full_screen = screenuse.full_screen
+gamemode.ours = lambda: looking_at_jarvis()  # defined further down
 skills.full_screen = gamemode.playing
 streaming.password = lambda: load_settings()["OBS_PASSWORD"]
 
@@ -1687,6 +1756,44 @@ def on_clap() -> None:
         return
     log("Two claps")
     show_screen({"type": "clap"}, little=True)
+
+
+def wire_brain() -> None:
+    brain.post = openrouter_post
+    brain.command = lambda words: local(words)
+    brain.look = look_at_screen
+    brain.screen_task = lambda cfg, task: screenuse.handle(f"use my screen to {task}")
+    brain.search = lambda query: websearch.results(query, 6)
+    brain.read = research.read_page
+    brain.remember = save_fact
+    brain.recall = recall_words
+    brain.files = agent.use
+    brain.step = lambda words: skills.events.push({"type": "step", "text": words}, keep=8)
+    brain.homework = school.words
+    skills.homework_soon = lambda: school.words(1)
+    school.read_link = lambda: read_env_file().get(school.KEY, "").strip()
+    school.save_link = lambda link: save_to_env({school.KEY: link})
+    brain.log = log
+
+
+wire_brain()
+
+
+def start_ears() -> None:
+    """His own ears: the microphone heard right here on the graphics card. Once they're on, the old Windows wake
+    listener steps aside (it rarely caught a younger voice) and the screen stops using browser speech."""
+    def ready() -> None:
+        if _listener:
+            _listener.stop()
+
+    def no_screen(text: str) -> None:
+        if re.search(r"\bjarvis\b", text, re.I) and not skills.events.app_connected():
+            show_screen(little=True)  # his name with no screen open: it opens, and gets the words when it's ready
+    ears.push = lambda event, keep=8: skills.events.push(event, keep)
+    ears.playing = gamemode.playing
+    ears.on_ready = ready
+    ears.on_words = no_screen
+    ears.start("-" if os.environ.get("JARVIS_EARS_TEST") else None)  # tests play recordings in instead
 
 
 def open_screen_quietly() -> None:
@@ -1825,7 +1932,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/buddy":
                 self._json(200, buddy.state())
             elif path == "/api/state":
-                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "dictating": dictation.active(), "game": gamemode._seen.get("what", "") if gamemode._seen.get("on") else "", "agenda": schedule.agenda(), "you": load_settings()["JARVIS_CALLS_YOU"], "wake": bool(_listener and _listener.ready),
+                self._json(200, {**skills.dashboard(), "boot": BOOT, "buddy": buddy.running(), "dictating": dictation.active(), "game": gamemode._seen.get("what", "") if gamemode._seen.get("on") else "", "agenda": schedule.agenda(), "you": load_settings()["JARVIS_CALLS_YOU"], "wake": bool(_listener and _listener.ready), "ears": ears.status,
                                  "clap": bool(skills.load()["clap"]), "native_wake": os.name == "nt",
                                  "screens": skills.load().get("screens", "one"),
                                  "protocols": [p["say"] for p in load_protocols()]})
@@ -1992,6 +2099,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             elif name == "ears":
                 log("Ears: " + " ".join(str(data.get("note") or "").split())[:90])
+            elif name == "ears_switch":  # "listening off": his own ears stop writing anything down too
+                ears.enabled = bool(data.get("on"))
+            elif name == "ears_test" and pc_control.DRY_RUN:  # tests: as if this recording was said
+                self._json(200, {"ok": ears.feed(str(data.get("file") or ""))})
+                return
             elif name == "get_hands":
                 self._json(200, {"ok": features.get_hands()})
                 return
@@ -2101,6 +2213,8 @@ def main() -> None:
     if cfg["WAKE"] != "off" and os.name == "nt" and not NO_BROWSER:
         _listener = wake.Listener(on_wake)
         _listener.start()
+    if (os.name == "nt" and not NO_BROWSER) or os.environ.get("JARVIS_EARS_TEST"):
+        start_ears()
     if os.name == "nt" and not NO_BROWSER:
         try:
             sensitivity = float(cfg["CLAP_SENSITIVITY"])
@@ -2148,6 +2262,7 @@ def main() -> None:
             _listener.stop()
         if _clapper:
             _clapper.stop()
+        ears.stop()
 
 
 if __name__ == "__main__":

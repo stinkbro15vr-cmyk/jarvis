@@ -84,7 +84,8 @@ def _news(query: str) -> list[dict]:
         title, link = (item.findtext("title") or "").strip(), (item.findtext("link") or "").strip()
         if title and link.startswith("https://"):
             when = " ".join((item.findtext("pubDate") or "").split()[1:4])
-            found.append({"title": title, "text": f"News headline, {when}." if when else "News headline.", "url": link})
+            found.append({"title": title, "text": f"News headline, {when} (only the headline: the link can't be opened)." if when
+                          else "News headline (only the headline: the link can't be opened).", "url": link})
     return found
 
 
@@ -113,13 +114,16 @@ def results(query: str, count: int = 5) -> list[dict]:
         if time.time() < _resting.get(engine.__name__, 0):
             continue
         try:
-            found = _about(query, engine(query))
+            raw = engine(query)
         except Exception:  # noqa: BLE001 - a search that fails just means answering without it
-            found = []
+            raw = None
+        found = _about(query, raw or [])
         if found:
             break
-        if engine is not _news:
-            _resting[engine.__name__] = time.time() + 6 * 3600  # it's blocking us: try the others first for a while
+        if not raw and engine is not _news:
+            # nothing came back at all: it's blocking us, so try the others first for a while (a search whose
+            # results just weren't about the question doesn't count: that's the question's fault, not the engine's)
+            _resting[engine.__name__] = time.time() + 2 * 3600
     _cache[query.lower()] = (time.time(), found)
     while len(_cache) > 80:
         _cache.pop(next(iter(_cache)))

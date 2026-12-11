@@ -64,8 +64,9 @@ const Hear = (() => {
     const found = said.match(NAME);
     if (!found) return null;
     let lead = trim(said.slice(0, found.index));
-    const rest = trim(said.slice(found.index + found[0].length).replace(EVERY_NAME, ' '));
+    let rest = trim(said.slice(found.index + found[0].length).replace(EVERY_NAME, ' '));
     if (FILLER.test(lead)) lead = '';
+    if (FILLER.test(rest)) rest = ''; // "Jarvis, um..." is just his name: the request is still coming
     if (!lead && !rest) return 'hey jarvis';
     const both = trim(`${lead} ${rest}`);
     if (WAKE_ONLY.test(both)) return HOMECOMING;
@@ -401,13 +402,109 @@ const Hear = (() => {
     backup = null;
   }
 
+  // ---------------------------------------------------------------- JARVIS's own ears on this PC
+  // On a computer with a graphics card the core hears the microphone itself (Whisper, in about a third of a second)
+  // and what's said arrives here to be checked like any other words. Nothing goes online and there's no daily limit.
+  let local = false, talkingNow = false, talkingId = 0, spokeUntil = 0, greetTimer = null, chimedAt = 0, greeting = 0;
+  function useLocal(value) {
+    if (value === local) return;
+    local = value;
+    talkingNow = false;
+    if (local) {
+      pause();
+      stopBackup();
+      useBackup = false;
+      useEars = false;
+      retryAt = 0;
+      show('');
+      report('using my own ears on this computer', 'local');
+    } else report('my own ears stopped, so the screen listens again', 'local-off');
+  }
+  const post = (body) => fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  // the core heard someone start talking, some words so far, or a finished sentence
+  function fromCore(ev) {
+    useLocal(true);
+    if (ev.what === 'start') {
+      talkingNow = true; talkingId = ev.id; spokeAt = ev.onset || ev.t0; clearTimeout(greetTimer);
+      // you carried on while he said "Yes, sir?": he stops, and what you're saying is the request
+      if (Date.now() < greeting && state === 'speaking') { greeting = 0; stopSpeaking(); setState('idle'); spokeUntil = 0; expectUntil = Date.now() + 9000; }
+      window.localTurn?.started?.();
+      return;
+    }
+    const text = trim(String(ev.text || '').replace(/’/g, "'"));
+    if (ev.what === 'partial') {
+      if (!text || !on) return;
+      lastResult = Date.now();
+      if (window.dictating) { if (state !== 'speaking') Dictate.hearing(text.slice(-80)); return; }
+      if (state === 'speaking') { if (!echo(text)) hush(text); return; } // "stop" cuts him off without waiting
+      if (listening && window.localTurn) { showExchange(text, ''); return; }
+      const said = command(text);
+      if (said === null || state !== 'idle' || busy) return;
+      nameAt = nameAt || Date.now();
+      if (Date.now() - chimedAt > 3000) { chimedAt = Date.now(); window.chimedAt = performance.now(); wakeUp(); Sfx.play('listen'); } // he's heard his name: a chime while you carry on
+      if (said !== 'hey jarvis' && said !== HOMECOMING) showExchange(said, '');
+      return;
+    }
+    if (ev.what !== 'final') return;
+    if (ev.id >= talkingId) talkingNow = false; // an earlier sentence finishing doesn't mean you've stopped
+    if (!text || !on) { window.localTurn?.nothing?.(); return; }
+    lastResult = Date.now();
+    // he was still talking when this began: probably his own voice coming back through the microphone
+    const mouth = state === 'speaking' ? Date.now() : spokeUntil;
+    heardHere(text, (ev.onset || ev.t0) < mouth - 150 ? 'speaking' : state);
+  }
+  function heardHere(text, during) {
+    if (window.dictating) { if (during !== 'speaking' && state !== 'speaking') Dictate.take(text); return; }
+    report('words are arriving from the microphone', 'words');
+    // his own listening turn (after a question, in a conversation, Space held): no name needed
+    if (listening && window.localTurn) {
+      if ((during === 'speaking' && !NAME.test(text)) || echo(text)) return;
+      const said = command(text);
+      if (said === 'hey jarvis') { window.localTurn.started?.(); return; } // just his name: he's listening already
+      window.localTurn.take(said ?? text);
+      return;
+    }
+    if (during === 'speaking') {
+      if (state === 'speaking' && hush(text)) return;
+      if (!NAME.test(text) || NAME.test(speakingText)) return; // most likely his own voice
+    }
+    if (onCall(text)) return;
+    if (Date.now() < expectUntil && command(text) === null && !echo(text)) { text = `jarvis ${text}`; autoFollow = true; } // said just after his name
+    if (command(text) === null) { before = { words: text, at: Date.now() }; jot(text); return; }
+    report('heard my name', 'name');
+    nameAt = nameAt || Date.now();
+    if (!canListen()) return; // he's busy with the last thing you asked
+    held = text;
+    if (command(sentence()) === 'hey jarvis') { bareName(); return; }
+    finish();
+  }
+  // just his name: a chime and he listens for the rest. If you don't carry on, he answers ("Yes, sir?") and listens.
+  function bareName() {
+    drop();
+    before = { words: '', at: 0 };
+    lastWake = Date.now();
+    nameAt = 0;
+    if (document.hidden && !window.buddyOn) { window.buddyOn = true; post({ action: 'buddy_summon' }); } // the little guy comes out
+    startListening(true);
+    clearTimeout(greetTimer);
+    greetTimer = setTimeout(() => {
+      if (talkingNow || !listening || !window.localTurn) return;
+      abortListening();
+      greeting = Date.now() + 5000;
+      expectUntil = Date.now() + 9000;
+      send('hey jarvis', 'wake', true);
+    }, 2000);
+  }
+
   let stuck = 0;
   setInterval(() => {
     if (VIEW || !IS_APP) return;
+    if (state === 'speaking') spokeUntil = Date.now();
     if (!on) report('name listening is switched off', 'off');
     // a listening turn that never ends would leave him deaf: end it
     stuck = listening && !Ears.on ? stuck + 1 : 0;
     if (stuck > 100) { stuck = 0; report('a listening turn got stuck, so I ended it'); abortListening(); }
+    if (local) return; // the core is listening: no browser speech, no backup ears
     if (useBackup && retryAt && Date.now() > retryAt && !backup?.take && !sending && canListen()) {
       retryAt = 0;
       useBackup = useEars = false;
@@ -428,15 +525,24 @@ const Hear = (() => {
     else if (!session && on && Date.now() > restAfter && canListen()) begin();
   }, 250);
 
+  if (IS_APP && !VIEW) setTimeout(() => post({ action: 'ears_switch', on }), 1500);
+
   return {
-    command, pause, notes,
+    command, pause, notes, fromCore,
     woke() { lastWake = Date.now(); expectUntil = lastWake + 7000; drop(); },
-    quiet() { expectUntil = 0; lastWake = 0; drop(); }, // told to be quiet: what's said next isn't for him
-    get hasWords() { return !!held || !!talking; },
-    get active() { return !!session || !!held || !!backup; },
-    get holding() { return !!held || !!talking || !!backup?.take || sending; },
+    quiet() { expectUntil = 0; lastWake = 0; clearTimeout(greetTimer); drop(); }, // told to be quiet: what's said next isn't for him
+    core(status) { if (status === 'on') useLocal(true); else if (local) useLocal(false); }, // what /api/state says about his own ears
+    get local() { return local; },
+    get talkingNow() { return local && talkingNow; },
+    get hasWords() { return !!held || !!talking || (local && talkingNow); },
+    get active() { return !!session || !!held || !!backup || local; },
+    get holding() { return !!held || !!talking || !!backup?.take || sending || (local && talkingNow); },
     get usingBackup() { return useBackup; },
-    set(value) { on = value; failures = 0; restAfter = 0; localStorage.setItem('jarvis.listen', value ? 'on' : 'off'); if (!value) { pause(); stopBackup(); show('Name listening is off. Say “listening on”.', true); } },
+    set(value) {
+      on = value; failures = 0; restAfter = 0; localStorage.setItem('jarvis.listen', value ? 'on' : 'off');
+      post({ action: 'ears_switch', on: value });
+      if (!value) { pause(); stopBackup(); show('Name listening is off. Say “listening on”.', true); }
+    },
     get on() { return on; },
   };
 })();

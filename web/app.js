@@ -655,8 +655,44 @@ async function startBackup(followUp, auto = followUp) {
   if (!ok) over();
 }
 // auto: he stops by himself when you go quiet. Without it (Space held down) he listens until you let go.
+// his own listening turn with the core's ears (this PC): the next thing you say is for him, no name needed. auto:
+// the first sentence ends it; otherwise (Space held down) everything until you let go.
+function startLocal(followUp, auto) {
+  initAudio();
+  stopSpeaking();
+  wakeUp();
+  listening = true;
+  setState('listening');
+  if (performance.now() - (window.chimedAt || 0) > 2500) Sfx.play('listen');
+  showExchange('...', '');
+  const patience = followWait || (auto ? 8000 : 120000);
+  followWait = 0;
+  const said = [];
+  let timer = null;
+  const turn = {
+    take(words) { said.push(words); if (auto) end(); },
+    started() { clearTimeout(timer); timer = setTimeout(check, 9000); }, // you're talking: wait for the words
+    nothing() { clearTimeout(timer); timer = setTimeout(check, 2500); }, // that was a cough: give it a bit longer
+    stop() { if (Hear.talkingNow) setTimeout(() => turn.stop(), 150); else end(); }, // Space let go: the last words first
+    cancel() { clearTimeout(timer); if (window.localTurn === turn) window.localTurn = null; },
+  };
+  function check() { if (Hear.talkingNow) timer = setTimeout(check, 400); else end(); }
+  function end() {
+    if (window.localTurn !== turn) return;
+    turn.cancel();
+    listening = false;
+    setState('idle');
+    const words = said.join(' ').trim();
+    if (words) { if (conversation) conversation = 2; send(words, followUp, true); return; }
+    $('log').innerHTML = '';
+    if (conversation > 0 && followUp) { conversation -= 1; if (conversation) setTimeout(() => startListening(true), 300); }
+  }
+  window.localTurn = turn;
+  timer = setTimeout(check, patience);
+}
 function startListening(followUp = false, auto = true, again = false) {
   if (busy || listening) return;
+  if (Hear.local) { startLocal(followUp, auto); return; }
   // the name listener has to let go of the microphone before this one can have it
   if (Hear.pause()) { setTimeout(() => startListening(followUp, auto, again), 250); return; }
   if (useEars || !Recognition) { startBackup(followUp, auto); return; }
@@ -733,10 +769,12 @@ function startListening(followUp = false, auto = true, again = false) {
   }
 }
 function stopListening() {
+  if (window.localTurn) { window.localTurn.stop(); return; }
   if (Ears.on) { Ears.stop(); return; }
   if (rec && listening) { try { rec.stop(); } catch {} }
 }
 function abortListening() {
+  if (window.localTurn) { window.localTurn.cancel(); listening = false; setState('idle'); }
   if (Ears.on) { Ears.cancel(); listening = false; setState('idle'); }
   const session = rec;
   rec = null;
@@ -781,6 +819,15 @@ $('answer').addEventListener('click', async () => {
   if (await speak(call.text)) startListening(true);
 });
 async function handle(event) {
+  if (event.type === 'ears') { Hear.fromCore(event); return; } // words from his own ears on this PC
+  if (event.type === 'step') { // the brain at work: what it's doing right now
+    const line = $('log').querySelector('.jarvis .txt');
+    if (line && busy) line.textContent = `${event.text}…`;
+    window.Command?.say?.('sys', event.text);
+    if (CoreView.main) CoreView.main.caption = event.text;
+    tellBuddy(`${event.text}…`);
+    return;
+  }
   if (event.buddy) window.buddyOn = true;
   if (event.type === 'wake') window.lastAsked = event.heard;
   if (event.type === 'panel') {
@@ -933,13 +980,16 @@ async function update() {
     window.bootSeen = window.bootSeen || d.boot;
     window.buddyOn = !!d.buddy;
     window.Dictate?.set(!!d.dictating);
+    window.earsStatus = d.ears;
+    CoreView.data({ ...d, agenda: d.agenda });
+    Hear.core?.(d.ears);
     if (window.freshCode && state === 'idle' && !busy && !window.songPlaying && !document.querySelector('.pop, .wake-screen, .holo-open')
         && !document.body.classList.contains('holo-open') && performance.now() - (window.lastTouch || 0) > 20000) location.reload();
     const s = d.system;
     gauge('gCpu', s.cpu); gauge('gRam', s.ram); gauge('gGpu', s.gpu); gauge('gDisk', s.disk);
     sparkline(s.cpu);
     $('sysMeta').textContent = `${s.ram_gb} GB RAM · ${s.disk_free} GB free` + (s.gpu_temp != null ? ` · GPU ${s.gpu_temp}°C` : '');
-    $('dotWake').className = 'dot ' + (d.wake ? 'on' : 'off');
+    $('dotWake').className = 'dot ' + (d.wake || d.ears === 'on' ? 'on' : 'off');
     if (window.gaming !== !!d.gaming && d.gaming) post('/api/action', { action: 'ears', note: 'resting while something is full screen' }).catch(() => {});
     window.gaming = !!d.gaming;
     const clapping = $('clapBtn');

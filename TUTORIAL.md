@@ -41,8 +41,27 @@ Say: **"my first name is …"** followed by your name. He uses it when he answer
 
 ## 5. Talking to him
 
-- Say **"hey Jarvis"** once. After he answers, he keeps listening for about 5 seconds, so just carry on talking.
-- If you stay quiet, he stops. Say his name again to start over.
+- Say **"Jarvis, ..."** and the rest in one go: "Jarvis, what's the weather tomorrow?"
+- Or say **"Jarvis"**, wait for the beep, then say it. If you say nothing, he asks "Yes, sir?".
+- After he answers, he keeps listening for a few seconds, so just carry on talking.
+
+**His ears (version 13, on dad's PC):** he hears you on the computer itself, with the graphics card, in about a third
+of a second. Nothing you say goes online, there's no daily limit, and he ignores talking that isn't meant for him
+(no "Jarvis" in it). The Mac still uses the browser's own listening.
+
+**His brain (version 13):** just ask for things however you like and he works it out. He can do several things in a
+row, and the steps show on screen while he works ("Searching the web...", "Reading a page..."). Try:
+- "Find out when the next SpaceX launch is"
+- "Could you time five minutes for my noodles"
+- "What's the newest iPhone and how much is it?"
+- "Find my history essay"
+- "Remember that my dog's name is Max"
+Anything that sends, deletes or restarts still waits for your yes.
+
+**School:** say **"connect my school"** and follow the steps: copy your school calendar link from Canvas (Calendar >
+Calendar Feed), Google Classroom or Schoology and paste it into his type box. Then ask **"what homework do I have?"**,
+**"what's due tomorrow?"** or **"anything due today?"**. What's due is in your morning briefing too.
+**"Disconnect my school"** makes him forget the link. The link stays on this computer only.
 
 **Closing him:** press **×**, say **"close Jarvis"**, or right-click the little guy and pick **Close JARVIS**.
 He stops listening, and reminders and jobs wait until he's open again. **−** only puts him out of the way.
@@ -59,8 +78,11 @@ stops it, and **"game mode auto"** goes back to normal.
 **Your computer:** **"restart my computer"**, **"shut down my computer"** and **"sign me out"** ask first, then count
 down from 15 (say **"cancel"** to stop). **"Put my computer to sleep"** happens straight away.
 
-**The command center:** his main screen now shows live gauges, his status, your tasks, ideas to try and the whole
-conversation, around the core. Say **"clean screen"** for the simple look, or **"command center"** to bring it back.
+**The command center:** the middle is the Iron Man helmet display with a hologram heart. It glows, tilts as you move
+the mouse, powers up when he wakes, turns orange and scans while he thinks, and pulses with his voice. Around it:
+gauges, his status, your tasks (only when there are some) and the conversation. The bottom bar is just Brief me,
+Talk, Modes, Tools, Clean screen and Sleep; everything else is under **Tools**. Say **"clean screen"** for the simple
+look, or **"command center"** to bring it back. The sleep screen is the same display with a big clock.
 
 ## 6. The little guy
 

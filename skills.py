@@ -405,6 +405,17 @@ def next_wake(hour: int, minute: int, repeat: str = "", now: dt.datetime | None 
     return due
 
 
+homework_soon = lambda: None  # noqa: E731 - jarvis.py: what's due for school today and tomorrow, if it's connected
+
+
+def _school_words() -> str:
+    try:
+        found = homework_soon()
+    except Exception:  # noqa: BLE001 - the briefing goes ahead without it
+        return ""
+    return f"For school, {found[0].lower()}{found[1:]}" if found and found[0].isdigit() else ""
+
+
 def morning() -> dict:
     """The wake-up briefing: the words he says, and what the wake-up screen shows."""
     you, now, data = _you(), dt.datetime.now(), load()
@@ -431,6 +442,9 @@ def morning() -> dict:
         words.append(f"Today you've got {first['text']} at {first['when']}{more}.")
     else:
         words.append("Nothing on the schedule today, so it's yours to fill.")
+    school = _school_words()
+    if school:
+        words.append(school)
     if card["todos"]:
         words.append(f"On your list: {card['todos'][0]}" + (f", and {_count(len(data['todos']) - 1, 'other')}." if len(data["todos"]) > 1 else "."))
     upcoming = countdowns()
@@ -458,6 +472,9 @@ def briefing(opening: str) -> str:
     w = weather(data["city"])
     if w:
         parts.append(f"It's {w['temp']} degrees and {w['sky']} in {w['city']}.")
+    school = _school_words()
+    if school:
+        parts.append(school)
     if data["todos"]:
         parts.append(f"You have {_count(len(data['todos']), 'thing')} on your list. First up: {data['todos'][0]}.")
     upcoming = countdowns()

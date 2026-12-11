@@ -53,11 +53,8 @@ window.Command = (() => {
     status.append(r);
     rows[key] = value;
   };
-  row('uptime', 'UPTIME');
   row('ears', 'EARS');
-  row('voice', 'VOICE');
   row('brain', 'BRAIN');
-  row('wake', 'WAKE WORD');
   row('game', 'GAME MODE');
 
   const tasks = panel('Tasks');
@@ -88,7 +85,7 @@ window.Command = (() => {
   }
   shuffleIdeas();
   setInterval(() => { if (!document.hidden && document.getElementById('sleep').hidden) shuffleIdeas(); }, 45000);
-  left.append(systems, status, tasks, tryPanel);
+  left.append(systems, status, tasks);
 
   // ---------------------------------------------------------------- right: the conversation, outside, next up
   const right = el('aside', 'cc-col cc-right');
@@ -107,14 +104,14 @@ window.Command = (() => {
   const lightDot = el('i'), lightText = el('span', '', 'STANDING BY');
   light.append(lightDot, lightText);
   const frame = el('div', 'cc-frame');
-  frame.append(el('span', 'cc-frame-l', 'VOICE INTERFACE'), el('span', 'cc-frame-r', 'MARK XII'));
+  frame.append(el('span', 'cc-frame-l', 'VOICE INTERFACE'), el('span', 'cc-frame-r', 'MARK XIII'));
   const wave = el('canvas', 'cc-wave');
   frame.append(wave);
   const strip = el('div', 'cc-strip');
   const stripLeft = el('span', '', 'ENGINE: OPENROUTER · VOICE: FISH AUDIO · PROTOCOL: MARK XII');
   const stripRight = el('span', '', 'SPACE  TALK   ·   ESC  STOP   ·   “CLEAN SCREEN”  SIMPLE VIEW');
   strip.append(stripLeft, stripRight);
-  document.body.append(left, right, light, strip);
+  document.body.append(left, right, light);
   document.getElementById('reactor')?.append(frame);
 
   // ---------------------------------------------------------------- the log
@@ -212,12 +209,9 @@ window.Command = (() => {
     sparkline(s.cpu);
     sysMeta.textContent = [s.ram_gb ? `${s.ram_gb} GB RAM` : '', s.disk_free != null ? `${s.disk_free} GB free` : '',
       s.gpu_temp != null ? `GPU ${s.gpu_temp}°C` : '', s.battery != null ? `Battery ${s.battery}%` : ''].filter(Boolean).join(' · ');
-    rows.uptime.textContent = short(s.uptime);
-    const backup = !!Hear?.usingBackup;
-    rows.ears.textContent = !Hear?.on ? 'OFF (say “listening on”)' : backup ? 'BACKUP EARS' : 'SPEECH SERVICE';
-    rows.voice.textContent = document.getElementById('dotVoice')?.classList.contains('off') ? 'BACKUP VOICE' : 'FISH AUDIO · JARVIS';
+    const backup = !!Hear?.usingBackup && !Hear?.local;
+    rows.ears.textContent = !Hear?.on ? 'OFF (say “listening on”)' : Hear?.local ? 'ON THIS PC · GPU' : backup ? 'BACKUP EARS' : 'SPEECH SERVICE';
     rows.brain.textContent = (window.brainModel || 'OPENROUTER').split('/').pop().replace(/:free$/, '').toUpperCase().slice(0, 26);
-    rows.wake.textContent = d.wake ? 'ARMED' : 'OFF';
     gaming = !!d.gaming;
     rows.game.textContent = gaming ? `ON${d.game ? ` · ${d.game.replace(/\.exe$/i, '').replace(/-win64-shipping/i, '').toUpperCase().slice(0, 16)}` : ''}` : 'WATCHING';
     rows.game.classList.toggle('on', gaming);
@@ -240,8 +234,9 @@ window.Command = (() => {
         li.append(el('span', '', text), el('b', '', side));
         if (part != null) { const bar = el('i'); bar.style.setProperty('--p', Math.max(0, Math.min(1, part))); li.append(bar); }
         return li;
-      }) : [el('li', 'cc-empty', 'No tasks running. Try “set a timer for 10 minutes”.')]));
+      }) : []));
     }
+    tasks.hidden = !items.length;
 
     const w = d.weather;
     const upcoming = (d.agenda || [])[0];

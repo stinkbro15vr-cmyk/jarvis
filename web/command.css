@@ -167,3 +167,7 @@ body.cc .cc-col { overflow: hidden; }
   body.cc .cc-strip { padding-inline: max(28px, calc(50vw - 1300px)); } }
 body.lite .cc-panel, body.lite .cc-light { backdrop-filter: none; }
 body.lite .cc-col, body.lite .cc-line, body.lite .cc-head i::before, body.lite .cc-light i { animation: none; }
+
+/* 13.0: calmer screen. The new core has its own voice ring, so the line under it goes */
+body.cc .cc-wave { display: none; }
+body.cc .cc-panel[hidden] { display: none; }

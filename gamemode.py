@@ -32,6 +32,7 @@ NEVER = {"explorer.exe", "code.exe", "claude.exe", "githubdesktop.exe", "windows
          "applicationframehost.exe", "searchhost.exe", "lockapp.exe", "logonui.exe", "shellexperiencehost.exe",
          "startmenuexperiencehost.exe", "textinputhost.exe", "pythonw.exe", "python.exe"}
 full_screen = lambda: False  # noqa: E731 - jarvis.py supplies the "is something filling the screen" check
+ours = lambda: False  # noqa: E731 - jarvis.py: is JARVIS's own window the one in front? (it's an Edge window too)
 _seen = {"at": 0.0, "on": False, "what": ""}
 _lock = threading.Lock()
 
@@ -82,7 +83,7 @@ def playing() -> bool:
         elif chosen == "auto" and os.name == "nt" and not pc_control.DRY_RUN:
             try:
                 path = front_program()
-                on = looks_like_game(path, bool(full_screen()))
+                on = looks_like_game(path, bool(full_screen())) and not ours()
                 what = path.rsplit("\\", 1)[-1] if on else ""
             except (OSError, AttributeError, ValueError):
                 on = False

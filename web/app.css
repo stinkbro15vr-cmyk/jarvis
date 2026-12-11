@@ -169,3 +169,8 @@ input:focus { border-color: var(--accent); box-shadow: 0 0 18px rgba(var(--a), .
   .left .panel:nth-child(3), .right .panel:nth-child(3) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* the new core (core.js) draws the time, date and name on the sleep screen itself */
+body.newcore .sleepname, body.newcore .sleepclock, body.newcore .sleepdate { display: none; }
+body.newcore .sleepfoot { bottom: 2.2vh; gap: .6vh; }
+body.newcore .sleephint { opacity: .55; }

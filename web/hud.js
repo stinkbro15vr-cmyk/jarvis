@@ -51,8 +51,11 @@
   const layoutButton = extra('Command center', 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', () => setLayout(!document.body.classList.contains('clean')));
   find('open holo desktop')?.classList.add('keep');
   find('go to sleep')?.classList.add('keep');
-  bar.replaceChildren(...[find('brief me'), find('pull up talk'), skillsButton, find('open holo desktop'), find('check my email'), sep(), mic, sep(),
-    modes, tools, document.getElementById('clapBtn'), layoutButton, find('go to sleep')].filter(Boolean));
+  // a short dock: everything else lives under Tools
+  const toolMenu = tools.querySelector('.fly-menu');
+  [skillsButton, find('pull up talk'), find('open holo desktop'), find('check my email'), document.getElementById('clapBtn')].filter(Boolean)
+    .forEach((b) => { b.style.setProperty('--n', toolMenu.children.length); toolMenu.prepend(b); });
+  bar.replaceChildren(...[find('brief me'), sep(), mic, sep(), modes, tools, layoutButton, find('go to sleep')].filter(Boolean));
   // the clean screen shows the core, the time and what's being said; the dashboard brings back every panel
   function setLayout(clean) {
     document.body.classList.toggle('clean', clean);

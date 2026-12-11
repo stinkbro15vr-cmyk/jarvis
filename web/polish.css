@@ -215,3 +215,10 @@ footer form button svg { width: 18px; height: 18px; fill: #01131f; stroke: #0113
 .pop-jobs .job-card .pop-row { justify-content: flex-start; }
 .pop-jobs .meta, .pop-jobreport .meta, .pop-callscript .meta { font-size: 12.5px; }
 .pop-jobs .job-tools button.on { background: rgba(95, 220, 255, .14); color: inherit; box-shadow: none; }
+
+/* school: what's due */
+.hw-item { padding: 10px 12px; margin: 6px 0; border: 1px solid rgba(120,220,255,.18); border-radius: 10px; background: rgba(120,220,255,.05); animation: g-in .4s ease-out backwards; }
+.hw-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.hw-when { color: #8fdcff; white-space: nowrap; font-size: 13px; }
+.hw-course { color: #7fa9c2; font-size: 12px; }
+.say-text { line-height: 1.6; margin: 4px 0; }
