@@ -107,12 +107,27 @@ def convert(said: str) -> str | None:
 
 # ---------------------------------------------------------------- places
 
+STATES = {"fl": "florida", "ca": "california", "ny": "new york", "tx": "texas", "ga": "georgia"}
+
+
 def _place(name: str) -> dict | None:
-    query = urllib.parse.urlencode({"name": name, "count": 1})
+    def search(words: str) -> list:
+        query = urllib.parse.urlencode({"name": words, "count": 10})
+        return json.loads(skills._get(f"https://geocoding-api.open-meteo.com/v1/search?{query}")).get("results") or []
 
     def fetch():
-        found = json.loads(skills._get(f"https://geocoding-api.open-meteo.com/v1/search?{query}")).get("results") or []
-        return found[0] if found else None
+        town, _, region = name.partition(" in ")
+        found, words = search(town.strip()), town.split()
+        cut = len(words) - 1
+        while not found and cut >= 1 and not region:
+            # "salt lake city utah": try fewer words, the rest being where it is
+            found = search(" ".join(words[:cut]))
+            if found:
+                region = STATES.get(words[-1], " ".join(words[cut:]))
+            cut -= 1
+        if not found:
+            return None
+        return next((p for p in found if region and region in str(p.get("admin1", "")).lower()), found[0])
     return skills._cached(f"place:{name}", 86400, fetch)
 
 

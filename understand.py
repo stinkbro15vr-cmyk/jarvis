@@ -44,7 +44,6 @@ directions to <place>
 use my screen to <task to do on the screen>
 click the <thing on screen>
 what's the score of the <team> game
-translate <words> to <language>
 news about <topic>
 recipe for <dish>
 search the web for <question>
@@ -78,7 +77,7 @@ ALLOWED = [re.compile(p) for p in (
     r"open my .{2,60} (?:file|essay|document|presentation|pdf|photo)", r"make flashcards about .{2,80}",
     r"quiz me on .{2,60}", r"directions to .{2,80}", r"(?P<who>[a-z' ]{2,30}?)'s number is [\d ()+.-]{7,25}",
     r"use my screen to .{4,200}", r"click the .{2,60}", r"what's the score of the [a-z0-9 .'&-]{2,40} game",
-    r"translate .{1,200} to [a-z]{3,20}", r"news about .{2,80}", r"recipe for .{2,60}", r"search the web for .{3,200}",
+    r"news about .{2,80}", r"recipe for .{2,60}", r"search the web for .{3,200}",
     r"what am i holding", r"rate my outfit", r"play (?:rain|ocean|fire|wind|storm|space) sounds|play (?:white|brown|pink) noise",
     r"start a (?:\d{1,2} minute )?workout", r"combat mode", r"change your color to [a-z]{3,10}", r"what planes are above me",
     r"how many people are in space", r"change my wallpaper",

@@ -53,7 +53,7 @@ def tools(school: bool) -> list[dict]:
               "('open Roblox', 'open youtube.com'), songs ('play Blinding Lights'), volume and pausing, the weather "
               "('weather tomorrow'), drafting texts and emails (the user confirms before anything is sent), "
               "the PC ('put my computer to sleep'; restarting asks the user first), holograms, making games "
-              "and apps ('make me a snake game'), the storage map, voice typing, the camera, sports scores, translations, "
+              "and apps ('make me a snake game'), the storage map, voice typing, the camera, sports scores, "
               "recipes and more. One command per call.",
               command={"type": "string", "description": "the command in plain words"}),
         _tool("search_web", "Search the internet for anything current or that you aren't sure of: news, prices, scores, "

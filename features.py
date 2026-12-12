@@ -161,7 +161,7 @@ def _score(song: dict, title: str, artist: str, rank: int) -> float:
     if COVERS.search(f"{name} {song.get('artistName', '')} {song.get('collectionName', '')}") and not COVERS.search(asked_for):
         score -= 4
     if VARIANT.search(f"{name} {song.get('collectionName', '')}") and not VARIANT.search(asked_for):
-        score -= 1.5
+        score -= 2.5  # a remix listed first must still lose to the song itself
     if song.get("trackExplicitness") != "explicit":
         score += 0.5  # the clean version, when there is one
     return score
@@ -185,10 +185,11 @@ def find_song(query: str) -> dict | None:
     # whoever has the most versions of this song (originals, remixes, live takes) is almost always who made it
     same = [song for _, song in candidates
             if difflib.SequenceMatcher(None, _plain(song.get("trackName", "")), _plain(title)).ratio() >= 0.85]
-    makers: dict[str, int] = {}
+    takes: dict[str, set] = {}  # different names only: the same song on a second album isn't another version
     for song in same:
         who = re.split(r",| & | and | feat", song.get("artistName", "").lower())[0].strip()
-        makers[who] = makers.get(who, 0) + 1
+        takes.setdefault(who, set()).add(song.get("trackName", "").lower())
+    makers = {who: len(names) for who, names in takes.items()}
     candidates = [(score + min(2.5, 0.8 * (makers.get(re.split(r",| & | and | feat", song.get("artistName", "").lower())[0].strip(), 1) - 1)), song)
                   for score, song in candidates]
     best = max(candidates, key=lambda c: c[0], default=None)
@@ -652,7 +653,7 @@ def handle(text: str) -> dict | None:
         return {"reply": "Browser ready, {you}.", "panel": {"type": "browser"}}
 
     # holo desktop
-    if match(r"(?:open |start |activate |enter |go to )?holo(?:gram|graphic)?(?: ?desk(?:top)?)?(?: mode)?|"
+    if match(r"(?:open |start |activate |enter |go to )?(?:the |my )?holo(?:gram|graphic)?(?: ?desk(?:top)?)?(?: mode)?|"
              r"(?:turn on |start )?(?:hand tracking|camera mode)"):
         return {"reply": "Holo desk is open, {you}.", "effect": "holo"}
     if match(r"(?:close|exit|stop|leave|turn off) (?:the )?(?:holo(?:gram)?(?: ?desk(?:top)?)?(?: mode)?|hand tracking|camera(?: mode)?)"):
@@ -770,7 +771,7 @@ def handle(text: str) -> dict | None:
     if found:
         name = found.group(1).title()
         return {"reply": f"Noted. Say call me Mister {name}, or call me Miss {name}."}
-    found = match(r"(?:from now on )?call me (boss|sir|ma'?am|captain|chief|commander|(?:mister|mr|miss|ms|mrs|doctor|dr)\.? [a-z' -]{2,30})")
+    found = match(r"(?:from now on )?(?:call me |my name is (?=(?:mister|mr|miss|ms|mrs)\b))(boss|sir|ma'?am|captain|chief|commander|(?:mister|mr|miss|ms|mrs|doctor|dr)\.? [a-z' -]{2,30})")
     if found:
         name = found.group(1)
         title = name.replace("mister", "Mister").title() if " " in name else name[:1].upper() + name[1:]

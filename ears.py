@@ -328,6 +328,7 @@ def start(wave_file: str | None = None) -> bool:
         status = "off"
         return False
     _ears = Ears(wave_file)
+    status = "loading"  # said at once, so the screen waits for these ears instead of using an online service
     _ears.start()
     return True
 

@@ -18,7 +18,7 @@ RULES: list[tuple[str, list[str]]] = [
     (r"Added to your list, \{you\}: (.+)\.", [
         r"Added to your list, {you}: \1.", r"\1 is on the list.", r"Got it. I've listed \1.", r"Written down: \1."]),
     (r"Done, \{you\}\.", ["Done, {you}.", "All sorted.", "That's done.", "Consider it handled, {you}.", "Finished."]),
-    (r"Of course\.", ["Of course.", "Sure.", "Quiet mode, got it.", "As you wish."]),
+    (r"Of course\.", ["Of course.", "Sure.", "As you wish."]),
     (r"Right away, \{you\}\.", ["Right away, {you}.", "On it.", "Consider it done.", "Straight away."]),
     (r"Noted, \{you\}\.", ["Noted, {you}.", "I've written that down.", "Got it.", "Saved to your notes."]),
     (r"I'll remember that, \{you\}\.", [

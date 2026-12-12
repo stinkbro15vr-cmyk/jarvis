@@ -148,7 +148,7 @@ def nearby(kind: str) -> dict | str:
     if not city:
         return "Tell me your city first, {you}. Say: set my city to, and then its name."
     import extras  # noqa: PLC0415 - only needed here
-    place = extras._place(city.partition(" in ")[0].strip())
+    place = extras._place(city)
     if not place:
         return f"I couldn't find {city} on the map, {{you}}."
     lat, lon = place["latitude"], place["longitude"]

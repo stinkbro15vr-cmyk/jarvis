@@ -994,7 +994,8 @@ def _handle(text: str) -> dict | str | None:
     if re.fullmatch(r"(?:(?:open|show(?: me)?|start|pull up|bring up|launch) )?(?:the |a |your )?hologram(?: (?:viewer|table|mode|projector))?|"
                     r"hologram", said):
         return everything("spider man")
-    if not showing():
+    shut = r"(?:close|hide|turn off|stop|exit|dismiss|shut off|clear)(?: the| that| your| all)? holo(?:gram)?s?(?: viewer| table)?|hologram off"
+    if not showing() and not re.fullmatch(shut, said):
         return None
     with _lock:
         if _shelf.get("machines"):

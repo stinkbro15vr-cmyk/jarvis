@@ -388,7 +388,7 @@ def handle(text: str) -> dict | str | None:
     if done:
         return done
     if re.fullmatch(r"(?:what|which|any|how many) (?:planes?|airplanes?|aircraft|jets?|flights?) (?:are |is )?(?:flying )?(?:above|over|"
-                    r"overhead|near|around) (?:me|us|my (?:house|home|area)|here)(?: right now)?|(?:what(?:'s| is)|which) (?:that )?"
+                    r"overhead|near|around)(?: (?:me|us|my (?:house|home|area)|here))?(?: right now)?|(?:what(?:'s| is)|which) (?:that )?"
                     r"(?:plane|airplane|flight) (?:above|over|overhead)(?: me| us| my house)?|planes? (?:above|over|overhead|near) (?:me|us|"
                     r"my house)|track (?:the )?planes?(?: near me| above me| overhead)?|flight radar|(?:flights?|planes?) overhead", said):
         return planes()

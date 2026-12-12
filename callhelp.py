@@ -129,7 +129,7 @@ def follow_up(text: str) -> dict | None:
             who, about = _split(re.sub(r"^(?:i'?m |i am )?(?:calling )?", "", said))
             job.update(who=who, about=job["about"] or about)
         else:
-            job["about"] = said
+            job["about"] = re.sub(r"^(?:add(?: that)?|also) ", "", said)
         return _next(job)
     found = NUMBER.fullmatch(said)
     if found:

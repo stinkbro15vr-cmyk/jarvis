@@ -1,4 +1,4 @@
-"""Live answers from free public services, without using any AI questions: sports scores, translations, recipes,
+"""Live answers from free public services, without using any AI questions: sports scores, recipes,
 Pokemon, sunrise and sunset, air quality, the moon, fun facts, news about anything, tips and the newest download.
 
 Only what the question needs (a team, a word, a dish, a city) is sent, to the service that answers it.
@@ -119,35 +119,11 @@ def sports(said: str) -> str | None:
         return None
     if not match:
         return None
-    return f"{game_line(match[1])[:-1]}, {{you}}."
-
-
-# ---------------------------------------------------------------- translating (MyMemory)
-
-LANGUAGES = {"spanish": "es", "french": "fr", "german": "de", "italian": "it", "portuguese": "pt", "japanese": "ja",
-             "chinese": "zh-CN", "mandarin": "zh-CN", "korean": "ko", "russian": "ru", "arabic": "ar", "hindi": "hi",
-             "dutch": "nl", "greek": "el", "turkish": "tr", "polish": "pl", "swedish": "sv", "latin": "la", "hebrew": "he",
-             "vietnamese": "vi", "tagalog": "tl", "filipino": "tl", "irish": "ga", "hawaiian": "haw", "ukrainian": "uk"}
-
-
-def translate(said: str) -> str | None:
-    langs = "|".join(LANGUAGES)
-    found = (re.fullmatch(rf"(?:translate|say) (.{{1,200}}?) (?:in|into|to) ({langs})", said)
-             or re.fullmatch(rf"how (?:do|would|can) (?:you|i|we) say (.{{1,200}}?) in ({langs})", said)
-             or re.fullmatch(rf"what(?:'s| is) (.{{1,120}}?) in ({langs})", said)
-             or re.fullmatch(rf"what does (.{{1,120}}?) mean in ({langs})", said))
-    if not found:
-        return None
-    words, language = found.group(1).strip(" \"'"), found.group(2)
-    query = urllib.parse.urlencode({"q": words, "langpair": f"en|{LANGUAGES[language]}"})
-    try:
-        data = _json(f"https://api.mymemory.translated.net/get?{query}", 86400)
-        out = _clean(data["responseData"]["translatedText"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return "I couldn't reach the translator just now, {you}."
-    if not out or "MYMEMORY WARNING" in out.upper():
-        return "The free translator is resting for today, {you}. Ask me again tomorrow."
-    return f'In {language.capitalize()}, "{words}" is: {out}.'
+    line = game_line(match[1])
+    state = str(match[1].get("status", {}).get("type", {}).get("state", ""))
+    if state == "pre" and re.search(r"\b(?:won|win|lose|did)\b", said):
+        return f"They haven't played yet, {{you}}. It's {line}"
+    return f"{line[:-1]}, {{you}}."
 
 
 # ---------------------------------------------------------------- recipes (TheMealDB)
@@ -209,8 +185,8 @@ def pokemon(said: str) -> dict | None:
 # ---------------------------------------------------------------- sky and air
 
 def sun(said: str) -> str | None:
-    found = re.fullmatch(r"(?:when(?:'s| is| does| will)|what time(?:'s| is| does| will)?)(?: the)? (sunrise|sunset|sun (?:rise|set|come up|go down))"
-                         r"(?: (today|tomorrow|tonight))?", said)
+    found = re.fullmatch(r"(?:(?:when(?:'s| is| does| will)|what time(?:'s| is| does| will)?|what(?:'s| is))(?: the)? )?"
+                         r"(sunrise|sunset|sun (?:rise|set|come up|go down))(?: time)?(?: (today|tomorrow|tonight))?(?: time)?", said)
     if not found:
         return None
     place = _city()
@@ -377,7 +353,7 @@ def wear(said: str) -> str | None:
 
 def handle(text: str) -> dict | str | None:
     said = skills.clean(text)
-    for skill in (web_question, wear, translate, recipe, pokemon, sun, air, moon, fact, news_about, tips, newest_download, sports):
+    for skill in (web_question, wear, recipe, pokemon, sun, air, moon, fact, news_about, tips, newest_download, sports):
         try:
             done = skill(said)
         except (OSError, ValueError, KeyError, TypeError, IndexError, StopIteration):

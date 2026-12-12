@@ -405,6 +405,8 @@ const Hear = (() => {
   // ---------------------------------------------------------------- JARVIS's own ears on this PC
   // On a computer with a graphics card the core hears the microphone itself (Whisper, in about a third of a second)
   // and what's said arrives here to be checked like any other words. Nothing goes online and there's no daily limit.
+  let coreWait = true; // until we know whether his own ears are coming, nothing is sent to an online speech service
+  setTimeout(() => { if (coreWait === true) coreWait = false; }, 8000); // no word from the core: carry on without it
   let local = false, talkingNow = false, talkingId = 0, spokeUntil = 0, greetTimer = null, chimedAt = 0, greeting = 0;
   function useLocal(value) {
     if (value === local) return;
@@ -504,7 +506,7 @@ const Hear = (() => {
     // a listening turn that never ends would leave him deaf: end it
     stuck = listening && !Ears.on ? stuck + 1 : 0;
     if (stuck > 100) { stuck = 0; report('a listening turn got stuck, so I ended it'); abortListening(); }
-    if (local) return; // the core is listening: no browser speech, no backup ears
+    if (local || coreWait) return; // the core is listening (or its ears are still loading): no browser speech, no backup ears
     if (useBackup && retryAt && Date.now() > retryAt && !backup?.take && !sending && canListen()) {
       retryAt = 0;
       useBackup = useEars = false;
@@ -531,7 +533,12 @@ const Hear = (() => {
     command, pause, notes, fromCore,
     woke() { lastWake = Date.now(); expectUntil = lastWake + 7000; drop(); },
     quiet() { expectUntil = 0; lastWake = 0; clearTimeout(greetTimer); drop(); }, // told to be quiet: what's said next isn't for him
-    core(status) { if (status === 'on') useLocal(true); else if (local) useLocal(false); }, // what /api/state says about his own ears
+    core(status) { // what /api/state says about his own ears
+      coreWait = status === 'loading' ? 'loading' : false;
+      if (coreWait) { pause(); stopBackup(); }
+      if (status === 'on') useLocal(true);
+      else if (local) useLocal(false);
+    },
     get local() { return local; },
     get talkingNow() { return local && talkingNow; },
     get hasWords() { return !!held || !!talking || (local && talkingNow); },

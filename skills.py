@@ -30,7 +30,7 @@ import phrasing
 
 ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "data.json"
-NEWS_URL = "https://feeds.bbci.co.uk/news/rss.xml"
+NEWS_URL = "https://feeds.npr.org/1001/rss.xml"
 WINDOWS = os.name == "nt"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -819,12 +819,19 @@ def handle(text: str) -> str | dict | None:
         headlines = news()
         return f"Top headlines, {{you}}. {'. '.join(headlines[:3])}." if headlines else "I can't reach the news, {you}."
 
+    if match(r"(?:are )?you (?:there|awake|up|listening)|are you there(?: jarvis)?|can you hear me|(?:you )?still there"):
+        return "Right here, {you}."
+    if match(r"(?:thanks?|thank you)(?: (?:so much|very much|a lot|jarvis|buddy|man|bro))*"):
+        return "Always a pleasure, {you}."
+
     # the PC itself
     general = re.search(r"\b(?:an?|best|buy|price|cost|new|difference|explain|mean)\b", said)
-    if match(r"(?:system|pc|computer|mac) (?:status|report|check|stats)|how'?s (?:my|the) (?:pc|computer|system|mac|laptop)(?: doing)?|run (?:a )?diagnostics?") or not general and match(
+    if match(r"(?:system|pc|computer|mac) (?:status|report|check|stats)|how(?:'s| is) (?:my|the) (?:pc|computer|system|mac|laptop)(?: doing)?|run (?:a )?diagnostics?") or not general and match(
             r"(?:(?:what(?:'s| is| are)|how(?:'s| is| much| hot| full| long)|check|show(?: me)?|read|tell me|see|get)\b.*)?"
             r"\b(?:cpu|processor|ram|memory usage|gpu|graphics card|disk space|storage|battery|up ?time|"
             r"system (?:metrics|stats|info|usage)|metrics)\b.*"):
+        if "battery" in said and system_stats().get("battery") is None:
+            return "This computer has no battery, {you}. It runs straight off the wall."
         return {"reply": system_words(), "effect": "scan"}
     if match(r"show (?:me )?(?:my |the )?desktop|minimi[sz]e (?:everything|all(?: windows)?)|hide everything"):
         pc_control._combo(0x5B, 0x44)

@@ -81,6 +81,10 @@ const Panels = (() => {
   }
   function frame(kind, title, width) {
     close(kind);
+    // two pop-ups at most: a new one puts the oldest away, so they never bury the screen
+    // (the player, a call's script and the talk box stay until you close them)
+    const stays = ['music', 'callscript', 'talk'];
+    if (!stays.includes(kind)) [...open.keys()].filter((k) => !stays.includes(k)).slice(0, -1).forEach(close);
     const win = el('section', 'pop pop-' + kind);
     win.dataset.kind = kind;
     win.style.width = `min(${width}px, 94vw)`;

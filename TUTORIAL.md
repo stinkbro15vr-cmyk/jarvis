@@ -4,7 +4,7 @@
 
 **To update right now:** open the **JARVIS** folder in your Mac's home folder and double-click **Start JARVIS.command**. It closes the old JARVIS and starts the new one. (Closing his window isn't enough: he keeps running in the background.)
 
-Ask "what version are you". It should be **9.9.3** or higher.
+Ask "what version are you". It should be **13.0.2** or higher.
 
 From 9.9.3 on, he also looks for updates every couple of hours by himself, and switches over when you haven't talked to him for 10 minutes.
 
@@ -189,6 +189,7 @@ Only share the passcode with family. "New phone passcode" signs every phone out.
 - "Change it so the bird is red"
 - "Show my arcade"
 - "Play Blinding Lights" for the Spotify-style player with lyrics
+- "What planes are overhead?", "sunset time", "find pizza near me"
 - "Wake me up at 7 every day" and "Test my wake up"
 - "Open holo desktop", then "center my hands" if they sit off to one side
 

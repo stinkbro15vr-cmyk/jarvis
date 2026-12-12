@@ -30,7 +30,12 @@ GAMES = {"cod.exe", "robloxplayerbeta.exe", "minecraft.windows.exe", "javaw.exe"
 # does count: claps in a video, and listening to it, are just as unwanted)
 NEVER = {"explorer.exe", "code.exe", "claude.exe", "githubdesktop.exe", "windowsterminal.exe", "powershell.exe", "notepad.exe",
          "applicationframehost.exe", "searchhost.exe", "lockapp.exe", "logonui.exe", "shellexperiencehost.exe",
-         "startmenuexperiencehost.exe", "textinputhost.exe", "pythonw.exe", "python.exe"}
+         "startmenuexperiencehost.exe", "textinputhost.exe", "pythonw.exe", "python.exe",
+         # in the games folders but not games: wallpapers, stores and launchers
+         "wallpaper32.exe", "wallpaper64.exe", "wallpaperui.exe", "wallpaperservice32.exe", "steam.exe",
+         "steamwebhelper.exe", "epicgameslauncher.exe", "epicwebhelper.exe", "riotclientservices.exe", "riotclientux.exe",
+         "battle.net.exe", "eadesktop.exe", "upc.exe", "ubisoftconnect.exe", "galaxyclient.exe", "minecraftlauncher.exe",
+         "rainmeter.exe", "soundpad.exe", "obs64.exe", "blender.exe"}
 full_screen = lambda: False  # noqa: E731 - jarvis.py supplies the "is something filling the screen" check
 ours = lambda: False  # noqa: E731 - jarvis.py: is JARVIS's own window the one in front? (it's an Edge window too)
 _seen = {"at": 0.0, "on": False, "what": ""}
